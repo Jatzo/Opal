@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A page held at a scroll position, for taking its picture</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
+  iframe { display: block; width: 100vw; height: 100vh; border: 0; }
+</style>
+</head>
+<body>
+<iframe id="page" title="The page being pictured"></iframe>
+<script>
+  // Not part of the tool. Open with ?src=/showcase/tern/index.html&at=price (an id) or &y=900 (pixels),
+  // and the page is shown scrolled to that place, so a headless browser can take its picture.
+  const asked = new URLSearchParams(location.search);
+  const frame = document.getElementById("page");
+  frame.addEventListener("load", () => {
+    const inside = frame.contentDocument;
+    const part = asked.get("at") && inside.getElementById(asked.get("at"));
+    const top = part ? part.getBoundingClientRect().top + frame.contentWindow.scrollY : Number(asked.get("y") || 0);
+    frame.contentWindow.scrollTo(0, top + Number(asked.get("nudge") || 0));
+    for (const id of (asked.get("check") || "").split(",").filter(Boolean)) {
+      const box = inside.getElementById(id);
+      if (box) box.checked = true;
+    }
+  });
+  // Only a path on this server is shown. An address with a scheme could run as script in this page.
+  const source = asked.get("src") || "";
+  if (/^\/(?![\/\\])/.test(source)) frame.src = source;
+  else document.body.textContent = "Give a path on this server, such as ?src=/showcase/tern/index.html";
+</script>
+</body>
+</html>

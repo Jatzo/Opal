@@ -1,0 +1,134 @@
+<style>
+/* This page's own centrepiece: a wheel on a truing stand and the job ticket beside it. The kit gives neither.
+   The rules for a strip or a dock are here because this test page is tried in every place a panel can sit. */
+.p-wheel { display: block; width: 100%; height: auto; }
+.p-wheel circle, .p-wheel line, .p-wheel path { fill: none; stroke: var(--line-2); stroke-width: 1; }
+.p-wheel .p-rim { stroke: var(--tx-3); stroke-width: 2; }
+.p-wheel .p-true { stroke: var(--acc); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 503; stroke-dashoffset: calc((1 - var(--level, 1)) * 503); transform: rotate(-90deg); transform-origin: 110px 104px; }
+.p-wheel .p-needle { stroke: var(--acc); stroke-width: 2; transform: rotate(calc((1 - var(--level, 1)) * 34deg)); transform-origin: 110px 214px; }
+.p-wheel text { font-family: var(--mono); font-size: 11px; fill: var(--tx-3); }
+.p-ticket { display: grid; font-family: var(--mono); font-size: 0.75rem; }
+.p-ticket li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--line-2); color: var(--tx-3); }
+.p-ticket li.is-on { color: var(--tx); }
+.p-ticket li.is-on b { color: var(--acc); }
+.p-step { display: flex; align-items: baseline; gap: 10px; }
+[data-stay="top"] .p-wheel, [data-stay="dock"] .p-wheel { width: 58px; }
+[data-stay="top"] .p-ticket, [data-stay="dock"] .p-ticket { display: none; }
+.p-true-bars { display: grid; gap: 10px; }
+.p-true-bars div { display: grid; grid-template-columns: 9ch minmax(0, 1fr) 7ch; gap: 12px; align-items: center; font-family: var(--mono); font-size: 0.8125rem; color: var(--tx-3); }
+.p-true-bars i { display: block; height: 6px; border-radius: 3px; background: var(--line-2); }
+.p-true-bars i::after { content: ""; display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--acc); transform: scaleX(var(--level, 1)); transform-origin: left; }
+</style>
+
+<aside class="stay on-dark" aria-label="The job ticket, and the wheel on the stand">
+  <a class="logo" href="#in">Spoke and Stand</a>
+  <p class="p-step"><span class="cap">Step</span><b class="readout" data-run-read="number">1</b></p>
+  <div class="roomy">
+    <svg class="p-wheel" viewBox="0 0 220 236" role="img" aria-label="A wheel on a truing stand. The rim is marked round as the job goes on." data-level="1 0, 2 0.2, 3 0.75, 4 1">
+      <path d="M40 228V104M180 228V104M28 228h164"/>
+      <circle cx="110" cy="104" r="80" class="p-rim"/>
+      <circle cx="110" cy="104" r="80" class="p-true"/>
+      <circle cx="110" cy="104" r="9"/>
+      <path d="M110 24v160M30 104h160M53 47l114 114M167 47L53 161"/>
+      <line x1="110" y1="214" x2="110" y2="190" class="p-needle"/>
+      <text x="110" y="232" text-anchor="middle">run-out</text>
+    </svg>
+    <ol class="p-ticket" aria-label="The job ticket">
+      <li data-from="1"><span>Booked in</span><b>01</b></li>
+      <li data-from="2"><span>Stripped</span><b>02</b></li>
+      <li data-from="3"><span>Wheels trued</span><b>03</b></li>
+      <li data-from="4"><span>Cables and pads</span><b>04</b></li>
+      <li data-from="5"><span>Test ride</span><b>05</b></li>
+      <li data-from="6"><span>Ready</span><b>06</b></li>
+    </ol>
+  </div>
+  <a class="btn btn--go btn--sm" href="#home">Book a service</a>
+</aside>
+
+<main>
+<section class="beat on-dark" id="in" data-at="1"><div class="wrap">
+  <p class="stamp"><b>01</b>Booked in</p>
+  <div class="two">
+    <div>
+      <h1>One bike, one stand, one mechanic, from the door to the test ride.</h1>
+      <p class="lede">A full service here is a single job with six steps. This page follows one bike through all of them, and the ticket beside it fills in as it goes.</p>
+      <div class="do"><a class="btn btn--go" href="#home">Book a service</a><a class="btn" href="#strip">Follow the job</a></div>
+    </div>
+    <div>
+      <ul class="ticks">
+        <li><svg class="i"><use href="#i-check"/></svg><span>The bike is looked over with you at the counter before anything is taken off.</span></li>
+        <li><svg class="i"><use href="#i-check"/></svg><span>You get the ticket number. The workshop keeps the same one on the stand.</span></li>
+        <li><svg class="i"><use href="#i-check"/></svg><span>Anything found that was not on the ticket is rung through before it is done.</span></li>
+      </ul>
+      <p class="small">This is a sample page. The workshop, its steps and its wording are made up to test the tool.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="beat on-light" id="strip" data-ground="light" data-at="2"><div class="wrap">
+  <p class="stamp"><b>02</b>Stripped</p>
+  <h2>Everything comes off that hides a fault.</h2>
+  <div class="three">
+    <div class="card pad"><span class="tile"><svg class="i"><use href="#i-tool"/></svg></span><h3>Drivetrain</h3><p>Chain, cassette and chainrings come off and are measured for wear against a gauge, not judged by eye.</p></div>
+    <div class="card pad"><span class="tile"><svg class="i"><use href="#i-search"/></svg></span><h3>Frame</h3><p>With the parts off, the frame is cleaned and checked along every weld and around the bottom bracket.</p></div>
+    <div class="card pad"><span class="tile"><svg class="i"><use href="#i-shield"/></svg></span><h3>Bearings</h3><p>Headset, hubs and bottom bracket are turned by hand. A rough one is noted on the ticket.</p></div>
+  </div>
+</div></section>
+
+<section class="beat on-dark" id="true" data-at="3"><div class="wrap">
+  <p class="stamp"><b>03</b>Wheels trued</p>
+  <div class="pair">
+    <div>
+      <h2>Each wheel goes on the stand until the rim runs straight.</h2>
+      <p>The gauge at the foot of the stand reads how far the rim wanders from side to side in one turn. Spokes are tensioned a quarter turn at a time until it stops.</p>
+      <div class="p-true-bars" data-level="2 0.1, 3 0.8, 4 1">
+        <div><span>Side to side</span><i></i><span>settling</span></div>
+        <div><span>Up and down</span><i></i><span>settling</span></div>
+      </div>
+    </div>
+    <div class="asked"><span class="cap">Asked</span><b>Can a buckled wheel always be saved?</b><p>No. A rim that is creased or cracked is replaced, and you are told before it is.</p></div>
+  </div>
+</div></section>
+
+<section class="beat on-light" id="cable" data-ground="light" data-at="4"><div class="wrap">
+  <p class="stamp"><b>04</b>Cables and pads</p>
+  <h2>What is fitted, and what it costs.</h2>
+  <ul class="board">
+    <li><i>A</i><b>Brake pads, pair</b><span class="price"><span class="fill">price</span></span><p>Fitted and bedded in. The old ones go back to you if you want to see them.</p></li>
+    <li><i>B</i><b>Gear cable, inner and outer</b><span class="price"><span class="fill">price</span></span><p>Cut to length, capped, and indexed across every gear.</p></li>
+    <li><i>C</i><b>Chain</b><span class="price"><span class="fill">price</span></span><p>Only where the gauge says so. A worn chain wears everything it touches.</p></li>
+  </ul>
+</div></section>
+
+<section class="beat beat--short on-dark" id="ride" data-at="5"><div class="wrap">
+  <p class="stamp"><b>05</b>Test ride</p>
+  <h2>Nothing is signed off on the stand.</h2>
+  <div class="steps4"><ol>
+    <li><i>1</i><b>Brakes</b><span>A hard stop from a roll, front then rear.</span></li>
+    <li><i>2</i><b>Gears</b><span>Every gear, up and down, under load.</span></li>
+    <li><i>3</i><b>Steering</b><span>Hands light on the bars, no pull to a side.</span></li>
+    <li><i>4</i><b>Noise</b><span>A lap in silence. A click is found, not left.</span></li>
+  </ol></div>
+</div></section>
+
+<section class="beat on-light" id="home" data-ground="light" data-at="6"><div class="wrap">
+  <p class="stamp"><b>06</b>Ready</p>
+  <div class="two two--even">
+    <div>
+      <h2>Book it in, and choose how it gets here.</h2>
+      <div class="card pad" data-group>
+        <div class="chips"><button class="chip" type="button" data-pick aria-pressed="true">Drop off</button><button class="chip" type="button" data-pick aria-pressed="false">Collection</button></div>
+        <div data-panes>
+          <div><p>Bring the bike to the counter. Opening hours: <span class="fill">hours</span>.</p></div>
+          <div><p>The bike is fetched from your door. Area covered: <span class="fill">area</span>.</p></div>
+        </div>
+      </div>
+    </div>
+    <form class="card form">
+      <div class="form__two"><label class="field" for="f-name">Name<input id="f-name" type="text" autocomplete="name"></label><label class="field" for="f-bike">Bike<input id="f-bike" type="text"></label></div>
+      <div class="form__end"><button class="btn btn--go" type="button">Ask for a slot</button><p class="form__help">This form is not connected yet. Nothing is sent.</p></div>
+    </form>
+  </div>
+  <div class="again"><a href="#in">Back to the start</a><div class="fine"><p>Spoke and Stand is a sample name. Address and company details: <span class="fill">to come</span>.</p></div></div>
+</div></section>
+</main>

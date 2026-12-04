@@ -1,0 +1,4 @@
+# Text is kept with one kind of line ending in the repository, whatever machine committed it.
+* text=auto eol=lf
+*.jpg binary
+*.png binary

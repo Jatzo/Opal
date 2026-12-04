@@ -1,0 +1,58 @@
+<base href="../">
+<title>Opal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&family=Gloock&display=swap">
+<link rel="stylesheet" href="app.css">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
+
+<div class="app" id="app" data-view="home">
+  <header class="topbar" id="topbar"></header>
+
+  <div class="workspace">
+    <aside class="rail" id="rail" aria-label="Layers and history"></aside>
+
+    <main class="stage" id="stage">
+      <section class="home" id="home"></section>
+
+      <div class="canvas" id="canvas" hidden>
+        <div class="device" id="device">
+          <div class="chrome" aria-hidden="true">
+            <span class="chrome-dots"><i></i><i></i><i></i></span>
+            <span class="chrome-address" id="address"></span>
+            <span class="chrome-width" id="width-label"></span>
+          </div>
+          <div class="viewport" id="proof">
+            <iframe id="frame" title="The site you are working on" sandbox="allow-same-origin" scrolling="no"></iframe>
+            <div class="overlay" id="overlay" tabindex="0" role="application"
+                 aria-label="The site. Click a part to select it. Arrow keys move the selection: up to the part around it, down into it, left and right to its neighbours. Escape clears it."></div>
+          </div>
+        </div>
+      </div>
+
+      <section class="review" id="review" aria-label="Before and after" hidden></section>
+    </main>
+
+    <aside class="panel" id="panel" aria-label="Inspector"></aside>
+  </div>
+
+  <footer class="statusbar">
+    <nav class="crumbs" id="crumbs" aria-label="Selected part"></nav>
+    <p class="status" id="status" role="status"></p>
+  </footer>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" integrity="sha384-ieG+IKD0d/ZPXyCBTMVAbqsQdns8QGJR/e26WMw7M4fkaI/rHcS/YIoi+ah9WGge" crossorigin="anonymous"></script>
+<script src="_test/kit-dry-model.js"></script>
+<script src="stock.js" charset="utf-8"></script>
+<script src="guides.js" charset="utf-8"></script>
+<script src="fonts.js" charset="utf-8"></script>
+<script src="kit.js" charset="utf-8"></script>
+<script src="prompts.js" charset="utf-8"></script>
+<script src="motion.js" charset="utf-8"></script>
+<script src="core.js" charset="utf-8"></script>
+<script src="stone.js" charset="utf-8"></script>
+<script src="demo.js" charset="utf-8"></script>
+<script src="app.js" charset="utf-8"></script>

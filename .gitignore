@@ -1,0 +1,32 @@
+# Working material that is not part of the tool or its checks.
+/_dryrun/
+/_shots/
+/examples/
+/stock-candidates*.json
+/.claude/
+/CLAUDE.md
+
+# Only the checks, the dry runs, the bridge and what they read are kept from the test folder.
+/_test/*
+!/_test/free-dry.html
+!/_test/free-dry-model.js
+!/_test/kit-dry.html
+!/_test/kit-dry-model.js
+!/_test/wheel-kit.html
+!/_test/start-check.js
+!/_test/still-first.html
+!/_test/security-probe.html
+!/_test/security-probe.js
+!/_test/css-judge.html
+!/_test/css-judge.js
+!/_test/bridge.html
+!/_test/bridge-model.js
+!/_test/shot.html
+!/_test/_showpiece/
+!/_test/_before/
+!/_test/_bridge/
+
+# The bridge keeps each request and each saved site as a file while it runs.
+/_test/_bridge/queue/
+/_test/_bridge/saved/
+__pycache__/

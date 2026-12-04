@@ -1,0 +1,112 @@
+<!doctype html>
+<base href="../">
+<meta charset="utf-8">
+<title>The first screen, playing and still</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; color: #1c1c1c; background: #f4f4f1; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .pair { display: flex; gap: 12px; margin: 12px 0; }
+  .pair figure { margin: 0; }
+  .pair figcaption { font-weight: 600; margin-bottom: 4px; }
+  .shot { width: 512px; height: 320px; overflow: hidden; border: 1px solid #c9c9c2; background: #fff; }
+  .shot iframe { width: 1280px; height: 800px; border: 0; transform: scale(.4); transform-origin: 0 0; }
+  table { border-collapse: collapse; margin-top: 8px; }
+  td, th { border: 1px solid #c9c9c2; padding: 4px 8px; text-align: left; }
+  .none { color: #256029; }
+  .some { color: #8a1c1c; }
+</style>
+<h1>The first screen, playing and still</h1>
+<p id="what"></p>
+<div class="pair">
+  <figure><figcaption>With motion playing, at the top</figcaption><div class="shot"><iframe id="played" title="The page with motion playing"></iframe></div></figure>
+  <figure><figcaption>Still</figcaption><div class="shot"><iframe id="still" title="The page held still"></iframe></div></figure>
+</div>
+<div id="result"></div>
+<script src="stock.js" charset="utf-8"></script>
+<script src="guides.js" charset="utf-8"></script>
+<script src="fonts.js" charset="utf-8"></script>
+<script src="kit.js" charset="utf-8"></script>
+<script src="prompts.js" charset="utf-8"></script>
+<script src="motion.js" charset="utf-8"></script>
+<script src="core.js" charset="utf-8"></script>
+<script>
+// A check, not part of the tool. It draws a saved page twice at the top of the page, once with its motion
+// playing and once still, and lists what the first screen loses or shifts when still. Open it as
+// still-first.html?page=_showpiece/page1.html, where the page is a path inside _test.
+(async () => {
+  const WIDE = 1280, TALL = 800, SHIFT = 4;
+  const name = new URLSearchParams(location.search).get("page") || "_showpiece/page1.html";
+  const lessMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById("what").textContent = name + ". This computer " + (lessMotion ? "asks for less motion, so the right-hand page is truly still." : "does not ask for less motion, so nothing here can be drawn still. Turn the setting on and open this again.");
+  const done = (found) => { window.stillFirst = found; return found; };
+  if (!lessMotion) return done({ page: name, fell: "this computer does not ask for less motion" });
+  const html = await (await fetch("_test/" + name, { cache: "no-store" })).text();
+  const draw = (id, text) => new Promise((ready) => {
+    const frame = document.getElementById(id);
+    frame.addEventListener("load", () => ready(frame.contentDocument), { once: true });
+    frame.srcdoc = text;
+  });
+  // Playing is the rewrite the tool's own Preview uses when the owner asks to see the motion anyway.
+  const [played, still] = await Promise.all([draw("played", SiteNotesCore.previewPage(html, true)), draw("still", SiteNotesCore.previewPage(html, false))]);
+  await new Promise((later) => setTimeout(later, 400));
+  // What moves by itself is not the question. A move that runs once is taken to its end, and one that
+  // loops is taken off, so only what is tied to scrolling tells the two pages apart.
+  for (const move of played.getAnimations()) {
+    if (move.timeline !== played.timeline) continue;
+    try { move.finish(); } catch (endless) { move.cancel(); }
+  }
+  // A page that is not on screen is not drawn, and motion tied to scrolling then never starts. That would
+  // make the two pages look alike for the wrong reason, so the check stops and says so.
+  const tied = played.getAnimations().filter((move) => move.timeline && move.timeline !== played.timeline);
+  const asleep = () => tied.some((move) => move.timeline.currentTime === null);
+  for (let tries = 0; tries < 40 && asleep(); tries += 1) await new Promise((later) => setTimeout(later, 250));
+  if (asleep()) {
+    document.getElementById("result").textContent = "This page was not being drawn, so motion tied to scrolling was not running. Bring it to the front and open it again.";
+    return done({ page: name, fell: "the page was not being drawn" });
+  }
+  const seen = (node) => {
+    const box = node.getBoundingClientRect();
+    if (box.width < 1 || box.height < 1 || box.bottom <= 0 || box.top >= TALL || box.right <= 0 || box.left >= WIDE) return null;
+    let clear = 1;
+    for (let up = node; up && up.nodeType === 1; up = up.parentElement) {
+      const style = up.ownerDocument.defaultView.getComputedStyle(up);
+      if (style.display === "none" || style.visibility === "hidden") return null;
+      clear *= parseFloat(style.opacity);
+    }
+    return clear > 0.05 ? box : null;
+  };
+  const label = (node) => {
+    const own = node.localName + (node.id ? "#" + node.id : "") + [...node.classList].map((part) => "." + part).join("");
+    const drawing = node.closest("svg");
+    return drawing && drawing !== node && drawing.classList.length ? "." + drawing.classList[0] + " " + own : own;
+  };
+  const a = [...played.body.querySelectorAll("*")], b = [...still.body.querySelectorAll("*")];
+  if (a.length !== b.length) return done({ page: name, fell: "the two pages do not hold the same parts" });
+  const place = new Map(a.map((node, at) => [node, at]));
+  // How far a part sits from where the motion has it: nothing if the motion does not show it, and
+  // Infinity if it shows with motion and is invisible when still.
+  const shiftOf = (node) => {
+    const playing = seen(node), held = seen(b[place.get(node)]);
+    if (!playing) return null;
+    if (!held) return Infinity;
+    return Math.max(Math.abs(playing.left - held.left), Math.abs(playing.top - held.top), Math.abs(playing.width - held.width), Math.abs(playing.height - held.height));
+  };
+  const missing = new Set(), moved = new Set();
+  for (const node of a) {
+    const shift = shiftOf(node);
+    if (shift === null) continue;
+    const under = (set) => { for (let up = node.parentElement; up; up = up.parentElement) if (set.has(up)) return true; return false; };
+    if (shift === Infinity) { if (!under(missing)) missing.add(node); continue; }
+    if (shift <= SHIFT || under(moved)) continue;
+    // A group's box changes when one thing inside it goes or shifts. The group is named only where
+    // everything in it that shows has shifted with it. Otherwise the part inside is named in its turn.
+    const inside = [...node.children].map(shiftOf).filter((each) => each !== null);
+    if (inside.every((each) => each !== Infinity && each > SHIFT)) moved.add(node);
+  }
+  const found = done({ page: name, tiedToScroll: tied.length, missing: [...missing].map(label), moved: [...moved].map(label) });
+  const total = found.missing.length + found.moved.length;
+  const rows = [...found.missing.map((part) => [part, "shows with motion, invisible when still"]), ...found.moved.map((part) => [part, "sits more than " + SHIFT + " pixels from where the motion has it"])];
+  document.getElementById("result").innerHTML = '<p class="' + (total ? "some" : "none") + '"><strong>' + (total ? total + " of the first screen's parts differ when still." : "The first screen is the same when still.") + "</strong></p>" +
+    (total ? "<table><tr><th>Part</th><th>What is wrong</th></tr>" + rows.map((row) => "<tr><td>" + row[0].replace(/[&<>]/g, (mark) => "&#" + mark.charCodeAt(0) + ";") + "</td><td>" + row[1] + "</td></tr>").join("") + "</table>" : "");
+})();
+</script>

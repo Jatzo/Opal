@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en-GB" data-sn-mode="edit"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nonna's | Family-run Italian restaurant, Leeds</title>
+<meta name="description" content="Nonna's is a family-run Italian restaurant in Leeds. Wood-fired pizza and a set lunch, open Tuesday to Sunday. Bookings by phone.">
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Della+Respira&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600&amp;display=swap">
+<style>
+:root{
+  --linen:#EEE8DC;
+  --cloth:#F7F3EA;
+  --ink:#24261B;
+  --olive:#5A6035;
+  --saffron:#D49B26;
+  --sage:#9AA27A;
+  --oliveto:#1E2016;
+  --stone:#BDB6A6;
+  --wood:#9B7A52;
+  --font-head:"Della Respira", Georgia, "Times New Roman", serif;
+  --font-body:"Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+  --font-label:"Josefin Sans", "Gill Sans", "Trebuchet MS", sans-serif;
+  --bar:60px;
+  --hem:linear-gradient(to bottom,
+    var(--olive) 0 3px, transparent 3px 6px,
+    var(--olive) 6px 9px, transparent 9px 12px,
+    var(--sage) 12px 15px, transparent 15px 18px,
+    var(--saffron) 18px 19px, transparent 19px);
+  --radius:14px;
+  --wrap:1180px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar) + 12px);-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0;background:var(--linen);color:var(--ink);
+  font-family:var(--font-body);font-size:17px;line-height:1.6;
+  min-width:320px;
+}
+img{display:block;max-width:100%;height:auto}
+svg{display:block}
+a{color:var(--olive);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{color:var(--ink)}
+:focus-visible{outline:3px solid var(--saffron);outline-offset:3px;border-radius:4px}
+h1,h2,h3,h4{font-family:var(--font-head);font-weight:400;line-height:1.15;margin:0 0 .4em;color:inherit}
+h2{font-size:clamp(28px,3.4vw,44px)}
+h3{font-size:clamp(22px,2.4vw,30px)}
+p{margin:0 0 1em}
+.visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--olive);color:var(--cloth);padding:8px 14px;border-radius:999px;font-family:var(--font-label);letter-spacing:.18em;font-size:12px;text-transform:uppercase;text-decoration:none}
+.skip:focus{top:10px;color:var(--cloth)}
+.wrap{width:min(100% - 40px,var(--wrap));margin-inline:auto}
+
+/* Labels, links, buttons */
+.label{
+  font-family:var(--font-label);font-size:13px;letter-spacing:.18em;
+  text-transform:uppercase;font-weight:600;color:var(--olive);margin:0 0 .9em;display:block;
+}
+.label--light{color:var(--saffron)}
+.sample-tag{
+  display:inline-block;font-family:var(--font-label);font-size:11px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--olive);border:1px solid var(--sage);border-radius:999px;padding:2px 9px 1px;
+}
+.btn{
+  display:inline-flex;align-items:center;gap:.55em;
+  background:var(--olive);color:var(--cloth);border:0;border-radius:999px;
+  padding:.72em 1.3em .66em;font-family:var(--font-label);font-weight:600;
+  font-size:13px;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;
+  cursor:pointer;transition:background .2s ease,transform .2s ease;white-space:nowrap;
+}
+.btn:hover{background:var(--ink);color:var(--cloth)}
+.btn [data-lucide] svg{stroke:currentColor}
+.textlink{
+  display:inline-flex;align-items:center;gap:.4em;color:var(--olive);
+  font-family:var(--font-label);font-weight:600;font-size:13px;letter-spacing:.18em;
+  text-transform:uppercase;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px;
+}
+.textlink:hover{color:var(--ink)}
+.textlink--light{color:var(--linen)}
+.textlink--light:hover{color:var(--saffron)}
+.textlink [data-lucide] svg{transition:transform .2s ease}
+.textlink:hover [data-lucide] svg{transform:translateX(3px)}
+
+/* Lucide icons */
+[data-lucide]{display:inline-flex;flex:none;line-height:0}
+[data-lucide] svg{
+  width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+
+/* Blanks */
+[data-blank]{
+  display:inline-block;background:var(--cloth);color:var(--ink);
+  border:1.5px dashed var(--saffron);border-radius:6px;
+  padding:.15em .55em .2em;font-family:var(--font-body);font-size:.95em;line-height:1.45;
+  max-width:100%;vertical-align:baseline;
+}
+[data-blank]::before{
+  content:"TO FILL";display:block;font-family:var(--font-label);font-size:10px;
+  letter-spacing:.18em;color:var(--olive);font-weight:600;line-height:1.4;margin-top:.2em;
+}
+[data-blank]>.b::before{content:"["}
+[data-blank]>.b::after{content:"]"}
+.blank-row{display:block;margin:0 0 .8em}
+
+/* Hem divider */
+.hem{height:19px;background:var(--hem);border:0;margin:0}
+.hem--flip{transform:scaleY(-1)}
+
+/* Bar */
+.bar{
+  position:sticky;top:0;z-index:50;height:var(--bar);background:var(--linen);
+}
+.bar::after{
+  content:"";position:absolute;left:0;right:0;bottom:-7px;height:7px;
+  background:linear-gradient(to bottom,var(--olive) 0 2px,transparent 2px 3px,var(--sage) 3px 5px,transparent 5px 6px,var(--saffron) 6px 7px);
+}
+.bar__in{
+  height:100%;width:min(100% - 32px,1360px);margin-inline:auto;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.wordmark{
+  font-family:var(--font-head);font-size:24px;line-height:1;color:var(--ink);
+  text-decoration:none;display:inline-flex;align-items:center;gap:.4em;
+}
+.wordmark svg{width:22px;height:22px;stroke:var(--saffron);fill:none;stroke-width:1.5;stroke-linecap:round}
+.wordmark:hover{color:var(--olive)}
+.nav{display:flex;align-items:center}
+.nav ul{list-style:none;margin:0;padding:0;display:flex;gap:30px}
+.nav a{
+  font-family:var(--font-label);font-size:13px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--ink);text-decoration:none;padding:6px 0;border-bottom:1.5px solid transparent;
+}
+.nav a:hover{color:var(--olive);border-color:var(--sage)}
+.nav a[aria-current="page"]{color:var(--olive);border-bottom-color:var(--saffron)}
+.nav-toggle{position:absolute;opacity:0;pointer-events:none}
+.nav-burger{display:none}
+.bar .btn{padding:.6em 1.05em .54em;font-size:12px}
+
+@media (max-width:759px){
+  .bar__in{gap:10px}
+  .nav{order:3}
+  .nav-burger{
+    display:inline-flex;flex-direction:column;justify-content:center;gap:5px;
+    width:42px;height:42px;padding:10px;border-radius:8px;cursor:pointer;
+  }
+  .nav-burger span{display:block;height:1.5px;background:var(--ink);border-radius:2px;transition:transform .2s ease,opacity .2s ease}
+  .nav-toggle:focus-visible + .nav-burger{outline:3px solid var(--saffron);outline-offset:2px}
+  .nav-toggle:checked + .nav-burger span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+  .nav-toggle:checked + .nav-burger span:nth-child(2){opacity:0}
+  .nav-toggle:checked + .nav-burger span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+  .nav ul{
+    position:absolute;left:0;right:0;top:calc(var(--bar) + 7px);
+    flex-direction:column;gap:0;background:var(--linen);
+    border-bottom:1px solid var(--sage);padding:8px 20px 18px;display:none;
+    box-shadow:0 14px 24px -18px rgba(30,32,22,.5);
+  }
+  .nav-toggle:checked ~ ul{display:flex}
+  .nav li a{display:block;padding:14px 0;border-bottom:1px solid rgba(90,96,53,.2)}
+  .bar .btn{margin-left:auto}
+  .wordmark{font-size:22px}
+}
+@media (max-width:400px){
+  .bar .btn{letter-spacing:.12em;padding:.6em .85em .54em}
+  .wordmark svg{display:none}
+}
+
+/* Footer */
+.foot{
+  background:var(--oliveto);color:var(--linen);position:relative;padding:64px 0 28px;margin-top:0;
+}
+.foot::before{
+  content:"";position:absolute;left:0;right:0;top:10px;height:2px;
+  background:repeating-linear-gradient(to right,var(--saffron) 0 14px,transparent 14px 24px);
+}
+.foot a{color:var(--linen)}
+.foot a:hover{color:var(--saffron)}
+.foot__grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:36px}
+.foot .wordmark{color:var(--linen);font-size:30px;margin-bottom:.4em}
+.foot .wordmark:hover{color:var(--saffron)}
+.foot__line{color:#d8d2c3;margin:0}
+.foot h2{font-family:var(--font-label);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--saffron);margin:0 0 1em;font-weight:600}
+.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:.5em}
+.foot address{font-style:normal;display:grid;gap:.7em}
+.foot [data-blank]{background:rgba(247,243,234,.06);color:var(--linen)}
+.foot [data-blank]::before{color:var(--saffron)}
+.foot__hours{margin:.2em 0 0}
+.photo-credits{
+  margin:44px 0 0;padding-top:18px;border-top:1px solid rgba(238,232,220,.14);
+  font-size:12px;line-height:1.5;color:#8f8c7d;letter-spacing:.02em;
+}
+@media (max-width:759px){.foot__grid{grid-template-columns:1fr;gap:28px}}
+
+/* 1. The table */
+.table{
+  position:relative;overflow:hidden;background:var(--cloth);
+  min-height:calc(calc(var(--sn-vh, 8px) * 100) - var(--bar));
+  display:grid;grid-template-rows:1fr auto;justify-items:center;
+  padding:56px 20px 64px;isolation:isolate;
+}
+.table::before,.table::after{
+  content:"";position:absolute;left:0;right:0;height:19px;background:var(--hem);z-index:2;
+}
+.table::before{top:14px}
+.table::after{bottom:14px;transform:scaleY(-1)}
+.table__weave{
+  position:absolute;inset:0;z-index:-2;opacity:.5;
+  background:
+    repeating-linear-gradient(0deg,rgba(154,162,122,.07) 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(90deg,rgba(154,162,122,.07) 0 1px,transparent 1px 4px);
+}
+.table__light{
+  position:absolute;z-index:3;pointer-events:none;
+  width:min(70vw,900px);aspect-ratio:1/1;top:50%;left:50%;
+  transform:translate(-50%,-50%);mix-blend-mode:multiply;
+  background:
+    radial-gradient(closest-side,rgba(255,236,190,.0) 60%,rgba(36,38,27,.05) 100%),
+    radial-gradient(closest-side,rgba(255,244,215,.55),rgba(255,244,215,0) 72%);
+}
+.table__light::before,.table__light::after{
+  content:"";position:absolute;inset:30%;
+  background:
+    linear-gradient(90deg,transparent 48.5%,rgba(36,38,27,.07) 48.5% 51.5%,transparent 51.5%),
+    linear-gradient(0deg,transparent 48.5%,rgba(36,38,27,.07) 48.5% 51.5%,transparent 51.5%);
+  border:6px solid rgba(36,38,27,.05);transform:skewX(-14deg) rotate(-8deg);filter:blur(5px);
+}
+.table__light::after{display:none}
+.table__scene{
+  position:relative;width:min(100%,1300px);align-self:center;
+  display:grid;place-items:center;
+}
+.settings{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.settings *{fill:none;stroke:var(--olive);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.settings .fill-saffron{stroke:var(--saffron)}
+.settings--phone{display:none}
+.board{
+  position:relative;z-index:1;width:54%;transform:rotate(-2deg);
+  margin:calc(var(--sn-vh, 8px) * 7) 0;
+}
+.board__frame{
+  border-radius:28px 28px 34px 34px / 30px 30px 40px 40px;
+  border:10px solid var(--wood);
+  background:var(--wood);
+  box-shadow:
+    inset 0 0 0 1px rgba(36,38,27,.3),
+    0 2px 0 rgba(36,38,27,.15),
+    0 22px 38px -16px rgba(30,32,22,.45),
+    0 6px 14px -6px rgba(30,32,22,.3);
+  overflow:hidden;position:relative;
+}
+.board__frame::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:inset 0 0 0 1.5px rgba(36,38,27,.35);
+}
+.board__frame img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:18px 18px 24px 24px}
+.board__handle{
+  position:absolute;right:-46px;top:50%;width:52px;height:26px;margin-top:-13px;
+  background:var(--wood);border-radius:0 14px 14px 0;
+  box-shadow:inset 0 0 0 1.5px rgba(36,38,27,.3),0 10px 16px -10px rgba(30,32,22,.4);
+}
+.board__handle::after{content:"";position:absolute;right:10px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--cloth);box-shadow:inset 0 0 0 1.5px rgba(36,38,27,.35)}
+.table__name{
+  position:relative;z-index:4;text-align:center;padding-bottom:10px;
+}
+.stitched{position:relative;display:inline-block;padding:.12em .5em .2em}
+.stitched h1{
+  font-size:clamp(40px,6vw,80px);margin:0;line-height:1;color:var(--ink);
+}
+.stitched svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.stitched rect{
+  fill:none;stroke:var(--saffron);stroke-width:2;stroke-linecap:round;
+  stroke-dasharray:8 7;
+}
+.table__strap{
+  font-family:var(--font-label);font-size:13px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--olive);margin:.9em 0 1.3em;font-weight:600;
+}
+.table__ways{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px 26px}
+@media (max-width:759px){
+  .table{padding:44px 14px 56px}
+  .settings--wide{display:none}
+  .settings--phone{display:block}
+  .board{width:86%;margin:120px 0}
+  .board__handle{right:-30px;width:34px;height:20px;margin-top:-10px}
+  .board__handle::after{width:7px;height:7px;top:6.5px;right:7px}
+  .table__light{width:110vw}
+  .table__strap{font-size:12px}
+}
+
+/* stitch sewing, one pass */
+@media (prefers-reduced-motion:no-preference){
+  .stitched .sew{
+    stroke-dasharray:1 0;
+  }
+  .stitched .sew{stroke-dasharray:1200;stroke-dashoffset:1200;animation:sew 2.4s ease-in-out .4s forwards}
+  .stitched .run{opacity:0;animation:runIn .01s linear 2.8s forwards}
+  .table__light{animation:drift 48s ease-in-out infinite alternate}
+}
+.stitched .sew{stroke:var(--saffron);stroke-width:2;stroke-dasharray:none;opacity:.0}
+@media (prefers-reduced-motion:no-preference){.stitched .sew{opacity:.85}}
+@keyframes sew{to{stroke-dashoffset:0;opacity:0}}
+@keyframes runIn{to{opacity:1}}
+@keyframes drift{
+  from{transform:translate(-105%,-55%)}
+  to{transform:translate(5%,-45%)}
+}
+
+/* 2. Statement */
+.statement{
+  min-height:calc(var(--sn-vh, 8px) * 100);display:grid;place-items:center;background:var(--linen);
+  padding:96px 20px;text-align:center;
+}
+.statement p{
+  font-family:var(--font-head);font-size:clamp(30px,4.2vw,60px);line-height:1.22;
+  max-width:20ch;margin:0 auto;color:var(--ink);
+}
+.statement .ln{display:block}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion:no-preference){
+    .statement .ln{
+      color:var(--stone);
+      animation:ink linear both;
+      animation-timeline:view();
+      animation-range:entry 40% cover 50%;
+    }
+  }
+}
+@keyframes ink{from{color:var(--stone)}to{color:var(--ink)}}
+
+/* 3. Pizza */
+.pizza{
+  position:relative;min-height:calc(var(--sn-vh, 8px) * 90);background:var(--oliveto);color:var(--linen);
+  overflow:hidden;display:flex;align-items:flex-end;
+}
+.pizza__img{position:absolute;inset:0}
+.pizza__img img{width:100%;height:100%;object-fit:cover;object-position:50% 55%}
+.pizza__vignette{
+  position:absolute;inset:0;pointer-events:none;opacity:.25;
+  background:radial-gradient(ellipse at 50% 45%,transparent 35%,rgba(20,21,14,.95) 100%);
+}
+.pizza__shade{
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(20deg,rgba(30,32,22,.92) 0%,rgba(30,32,22,.55) 32%,rgba(30,32,22,0) 62%);
+}
+.pizza__copy{position:relative;z-index:2;padding:0 0 clamp(40px,calc(var(--sn-vh, 8px) * 8),80px);width:min(100% - 40px,var(--wrap));margin-inline:auto}
+.pizza__copy h2{color:var(--linen);font-size:clamp(34px,4.4vw,58px);margin-bottom:.45em}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion:no-preference){
+    .pizza__img img{animation:pullback linear both;animation-timeline:view();animation-range:entry 0% cover 60%}
+    .pizza__vignette{animation:lift linear both;animation-timeline:view();animation-range:entry 0% cover 60%}
+  }
+}
+@keyframes pullback{from{transform:scale(1.12)}to{transform:scale(1)}}
+@keyframes lift{from{opacity:.7}to{opacity:.25}}
+
+/* 4. Set lunch */
+.lunch{background:var(--cloth);padding:clamp(72px,10vw,128px) 0;position:relative}
+.lunch__grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,6vw,96px);align-items:center}
+.place{position:relative;width:min(100%,520px);margin-inline:auto;aspect-ratio:1.45/1;display:grid;place-items:center}
+.place__plate{
+  position:relative;width:62%;aspect-ratio:1/1;border-radius:50%;
+  background:var(--cloth);
+  box-shadow:0 10px 18px -8px rgba(30,32,22,.35);
+}
+.place__plate::before{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  border:1.5px solid var(--olive);
+}
+.place__plate::after{
+  content:"";position:absolute;inset:7%;border-radius:50%;border:1.5px solid var(--olive);opacity:.6;
+}
+.place__plate img{
+  position:absolute;inset:12%;width:76%;height:76%;object-fit:cover;border-radius:50%;
+}
+.place__fork,.place__knife{position:absolute;top:50%;height:74%;width:auto;transform:translateY(-50%)}
+.place__fork{left:4%}
+.place__knife{right:4%}
+.place svg *{fill:none;stroke:var(--olive);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.lunch__copy h2{margin-bottom:.35em}
+.lunch__copy .lede{font-size:19px;margin-bottom:1.3em}
+.lunch__copy .textlink{margin-top:.8em}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion:no-preference){
+    .place__plate{animation:setdown linear both;animation-timeline:view();animation-range:entry 10% cover 45%}
+    .place__fork{animation:forkIn linear both;animation-timeline:view();animation-range:cover 40% cover 55%}
+    .place__knife{animation:knifeIn linear both;animation-timeline:view();animation-range:cover 40% cover 55%}
+  }
+}
+@keyframes setdown{
+  from{transform:translateY(60px) rotate(8deg);box-shadow:0 46px 60px -10px rgba(30,32,22,.14)}
+  to{transform:none;box-shadow:0 10px 18px -8px rgba(30,32,22,.35)}
+}
+@keyframes forkIn{from{transform:translate(-20px,-50%)}to{transform:translate(0,-50%)}}
+@keyframes knifeIn{from{transform:translate(20px,-50%)}to{transform:translate(0,-50%)}}
+@media (max-width:759px){
+  .lunch__grid{grid-template-columns:1fr}
+}
+
+/* 5. Family */
+.family{position:relative;min-height:calc(var(--sn-vh, 8px) * 80);overflow:hidden;background:var(--oliveto);display:flex;align-items:flex-end;justify-content:flex-end}
+.family__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+.family__card{
+  position:relative;z-index:1;background:var(--cloth);
+  width:min(100% - 32px,480px);margin:0 clamp(16px,5vw,72px) clamp(24px,calc(var(--sn-vh, 8px) * 6),64px);
+  padding:32px 34px 30px;border-radius:var(--radius);
+  box-shadow:0 22px 40px -22px rgba(30,32,22,.6);
+}
+.family__card::before{content:"";position:absolute;left:18px;right:18px;top:12px;height:2px;background:repeating-linear-gradient(to right,var(--saffron) 0 10px,transparent 10px 18px)}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion:no-preference){
+    .family__img{animation:lean linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+  }
+}
+@keyframes lean{from{object-position:50% 30%}to{object-position:50% 70%}}
+@media (max-width:759px){
+  .family{min-height:auto;flex-direction:column;align-items:stretch}
+  .family__img{position:relative;height:calc(var(--sn-vh, 8px) * 60)}
+  .family__card{width:auto;margin:-48px 16px 32px}
+}
+
+/* 6. Hours card */
+.hours{background:var(--linen);padding:clamp(72px,10vw,120px) 20px}
+.menu-card{
+  position:relative;max-width:620px;margin-inline:auto;background:var(--cloth);
+  padding:52px clamp(22px,5vw,56px);border-radius:4px;
+  box-shadow:0 1px 0 rgba(36,38,27,.08),0 18px 36px -24px rgba(30,32,22,.5);
+}
+.menu-card::before,.menu-card::after{content:"";position:absolute;left:0;right:0;height:19px;background:var(--hem)}
+.menu-card::before{top:12px}
+.menu-card::after{bottom:12px;transform:scaleY(-1)}
+.menu-card h2{text-align:center;margin:.4em 0 .8em}
+.menu-card .label{text-align:center}
+.hours__list{margin:0;padding:0;display:grid}
+.hours__row{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;
+  padding:12px 0;border-bottom:1px solid rgba(90,96,53,.16);
+}
+.hours__row:last-child{border-bottom:0}
+.hours__row dt{font-family:var(--font-label);letter-spacing:.18em;text-transform:uppercase;font-size:13px;font-weight:600}
+.hours__row .leader{height:0;border-bottom:2px dotted var(--saffron);opacity:.75;align-self:center;transform:translateY(4px)}
+.hours__row dd{margin:0;text-align:right}
+.hours__row--closed dd{font-family:var(--font-head);font-size:20px;color:var(--olive)}
+@media (max-width:480px){
+  .hours__row{grid-template-columns:1fr;gap:4px}
+  .hours__row .leader{display:none}
+  .hours__row dd{text-align:left}
+}
+
+/* 7. Book */
+.book{background:var(--linen);padding:clamp(72px,10vw,128px) 0;border-top:1px solid rgba(90,96,53,.14)}
+.book__grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,6vw,88px);align-items:center}
+.round{position:relative;width:min(100%,440px);aspect-ratio:1/1;margin-inline:auto}
+.round svg{width:100%;height:100%;overflow:visible}
+.round svg *{fill:none;stroke:var(--olive);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.round .tabletop{fill:var(--cloth)}
+.round .seat{opacity:0;transform:scale(.85);transform-box:fill-box;transform-origin:center;transition:opacity .45s ease,transform .45s ease}
+.chips{border:0;padding:0;margin:0 0 1.2em}
+.chips legend{font-family:var(--font-head);font-size:clamp(26px,3vw,38px);padding:0;margin-bottom:.6em;line-height:1.2}
+.chips__row{display:flex;flex-wrap:wrap;gap:10px}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip span{
+  display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:46px;padding:0 16px;
+  border:1.5px solid var(--olive);border-radius:999px;background:var(--cloth);color:var(--olive);
+  font-family:var(--font-label);font-weight:600;font-size:14px;letter-spacing:.12em;cursor:pointer;
+  transition:background .2s ease,color .2s ease;
+}
+.chip:hover span{background:#e9e6d4}
+.chip input:checked + span{background:var(--olive);color:var(--cloth)}
+.chip input:focus-visible + span{outline:3px solid var(--saffron);outline-offset:3px}
+.ask{font-family:var(--font-head);font-size:24px;margin:0 0 .5em;min-height:1.3em}
+.ask .ask__n{display:none}
+.note{font-size:15px;color:#4d4f40;border-left:2px solid var(--saffron);padding-left:12px;margin:0 0 1.6em}
+.book__phone{font-family:var(--font-head);font-size:32px;line-height:1.25;margin:0 0 .7em}
+.book__phone [data-blank]{font-family:var(--font-head);font-size:inherit}
+
+/* show seats by count */
+.book:has(#n2:checked) .seat:nth-of-type(-n+2),
+.book:has(#n3:checked) .seat:nth-of-type(-n+3),
+.book:has(#n4:checked) .seat:nth-of-type(-n+4),
+.book:has(#n5:checked) .seat:nth-of-type(-n+5),
+.book:has(#n6:checked) .seat:nth-of-type(-n+6),
+.book:has(#n7:checked) .seat{opacity:1;transform:none}
+.book:has(#n2:checked) .ask__n--2,
+.book:has(#n3:checked) .ask__n--3,
+.book:has(#n4:checked) .ask__n--4,
+.book:has(#n5:checked) .ask__n--5,
+.book:has(#n6:checked) .ask__n--6,
+.book:has(#n7:checked) .ask__n--7{display:inline}
+/* fallback when :has() is missing: show two places and the default line */
+@supports not selector(:has(*)){
+  .round .seat:nth-of-type(-n+2){opacity:1;transform:none}
+  .ask .ask__n--2{display:inline}
+}
+@media (prefers-reduced-motion:reduce){.round .seat,.chip span{transition:none}}
+@media (max-width:759px){
+  .book__grid{grid-template-columns:1fr}
+  .round{width:min(100%,340px)}
+}
+</style>
+<style>
+.stitched rect.run{opacity:1;animation:none}
+.stitched rect.sew-mask{fill:none;stroke:#fff;stroke-width:12;stroke-dasharray:none;stroke-dashoffset:0}
+@media (prefers-reduced-motion:no-preference){
+  .stitched rect.sew-mask{stroke-dasharray:1000;stroke-dashoffset:1000;animation:sewOnce 2.4s ease-in-out .3s forwards}
+}
+@keyframes sewOnce{from{stroke-dashoffset:1000}to{stroke-dashoffset:0}}
+.statement .label{margin-bottom:1.6em}
+.family__card h2{color:var(--ink)}
+.family__card p{margin-bottom:.9em}
+.lunch__copy .blank-row [data-blank],.family__card [data-blank]{display:inline-block}
+.round .seats{transform:none}
+.book__copy h2{margin-bottom:.6em}
+.foot__col p{margin:0}
+.foot__hours{color:#d8d2c3}
+</style><style id="sn-hold">html[data-sn-mode="edit"] *, html[data-sn-mode="edit"] *::before, html[data-sn-mode="edit"] *::after { animation: none !important; transition: none !important; }</style></head>
+<body>
+<a class="skip" href="#main" data-sn="e1">Skip to content</a>
+
+<header class="bar" data-shared="" data-sn="e2">
+  <div class="bar__in" data-sn="e3">
+    <a class="wordmark" href="index.html" data-sn="e4">
+      <svg viewBox="0 0 24 24" aria-hidden="true" data-sn="e5"><circle cx="12" cy="12" r="9.5"></circle><circle cx="12" cy="12" r="5.5"></circle></svg>
+      Nonna's
+    </a>
+    <nav class="nav" aria-label="Main" data-sn="e6">
+      <input class="nav-toggle" type="checkbox" id="nav-toggle" data-sn="e7">
+      <label class="nav-burger" for="nav-toggle" data-sn="e8"><span data-sn="e9"></span><span data-sn="e10"></span><span data-sn="e11"></span><span class="visually-hidden" data-sn="e12">Show page links</span></label>
+      <ul data-sn="e13">
+        <li data-sn="e14"><a href="index.html" aria-current="page" data-sn="e15">Home</a></li>
+        <li data-sn="e16"><a href="menu.html" data-sn="e17">Menu</a></li>
+        <li data-sn="e18"><a href="visit.html" data-sn="e19">Visit and book</a></li>
+      </ul>
+    </nav>
+    <a class="btn" href="visit.html" data-sn="e20">
+      <i data-lucide="phone" aria-hidden="true" data-sn="e21"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-sn="e22"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></i>
+      Ring to book
+    </a>
+  </div>
+</header>
+
+<main id="main" data-sn="e23">
+
+  <section class="table" aria-label="Nonna's, the lunch table" data-sn="e24">
+    <div class="table__weave" aria-hidden="true" data-sn="e25"></div>
+    <div class="table__light" aria-hidden="true" data-sn="e26"></div>
+
+    <div class="table__scene" data-sn="e27">
+      <svg class="settings settings--wide" viewBox="0 0 1300 620" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-sn="e28">
+        <g transform="translate(150 165)">
+          <circle r="62"></circle><circle r="46"></circle>
+          <path d="M-92 -20V45M-99 -46v17q0 9 7 9q7 0 7-9v-17M-92 -46v15"></path>
+          <path d="M92 45V-46c8 6 10 22 6 36c-1 4-3 6-6 6"></path>
+        </g>
+        <g transform="translate(150 455)">
+          <circle r="62"></circle><circle r="46"></circle>
+          <path d="M-92 -20V45M-99 -46v17q0 9 7 9q7 0 7-9v-17M-92 -46v15"></path>
+          <path d="M92 45V-46c8 6 10 22 6 36c-1 4-3 6-6 6"></path>
+        </g>
+        <g transform="translate(1150 165)">
+          <circle r="62"></circle><circle r="46"></circle>
+          <path d="M-92 -20V45M-99 -46v17q0 9 7 9q7 0 7-9v-17M-92 -46v15"></path>
+          <path d="M92 45V-46c8 6 10 22 6 36c-1 4-3 6-6 6"></path>
+        </g>
+        <g transform="translate(1150 455)">
+          <circle r="62"></circle><circle r="46"></circle>
+          <path d="M-92 -20V45M-99 -46v17q0 9 7 9q7 0 7-9v-17M-92 -46v15"></path>
+          <path d="M92 45V-46c8 6 10 22 6 36c-1 4-3 6-6 6"></path>
+        </g>
+        <circle cx="240" cy="80" r="18"></circle>
+        <path d="M229 74A12 12 0 0 1 238 67"></path>
+        <circle cx="1062" cy="585" r="18"></circle>
+        <path d="M1051 579A12 12 0 0 1 1060 572"></path>
+        <ellipse cx="150" cy="340" rx="26" ry="6"></ellipse>
+        <path d="M138 338c-4-18 0-30 8-36v-14h8v14c8 6 12 18 8 36z"></path>
+        <circle cx="150" cy="283" r="4"></circle>
+        <path class="fill-saffron" d="M141 322h18"></path>
+        <g transform="rotate(-6 1150 310)">
+          <rect x="1108" y="286" width="84" height="48" rx="3"></rect>
+          <path d="M1108 286l42 24 42-24"></path>
+          <path class="fill-saffron" d="M1116 326h68"></path>
+        </g>
+      </svg>
+
+      <svg class="settings settings--phone" viewBox="0 0 360 460" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-sn="e29">
+        <g transform="translate(95 62) scale(.55)">
+          <circle r="62"></circle><circle r="46"></circle>
+          <path d="M-92 -20V45M-99 -46v17q0 9 7 9q7 0 7-9v-17M-92 -46v15"></path>
+          <path d="M92 45V-46c8 6 10 22 6 36c-1 4-3 6-6 6"></path>
+        </g>
+        <g transform="translate(265 62) scale(.55)">
+          <circle r="62"></circle><circle r="46"></circle>
+          <path d="M-92 -20V45M-99 -46v17q0 9 7 9q7 0 7-9v-17M-92 -46v15"></path>
+          <path d="M92 45V-46c8 6 10 22 6 36c-1 4-3 6-6 6"></path>
+        </g>
+        <g transform="translate(95 398) scale(.55)">
+          <circle r="62"></circle><circle r="46"></circle>
+          <path d="M-92 -20V45M-99 -46v17q0 9 7 9q7 0 7-9v-17M-92 -46v15"></path>
+          <path d="M92 45V-46c8 6 10 22 6 36c-1 4-3 6-6 6"></path>
+        </g>
+        <g transform="translate(265 398) scale(.55)">
+          <circle r="62"></circle><circle r="46"></circle>
+          <path d="M-92 -20V45M-99 -46v17q0 9 7 9q7 0 7-9v-17M-92 -46v15"></path>
+          <path d="M92 45V-46c8 6 10 22 6 36c-1 4-3 6-6 6"></path>
+        </g>
+        <ellipse cx="180" cy="82" rx="14" ry="4"></ellipse>
+        <path d="M173 80c-2-10 0-17 4-20v-8h6v8c4 3 6 10 4 20z"></path>
+        <circle cx="180" cy="49" r="3"></circle>
+        <g transform="rotate(-6 180 398)">
+          <rect x="158" y="385" width="44" height="26" rx="2"></rect>
+          <path d="M158 385l22 13 22-13"></path>
+        </g>
+      </svg>
+
+      <div class="board" data-sn="e30">
+        <div class="board__frame" data-sn="e31">
+          <img src="stock/made-focaccia.jpg" width="1344" height="896" alt="A slab of golden focaccia scattered with rosemary and sea salt, lying on a wooden board" data-sn="e32">
+        </div>
+        <div class="board__handle" aria-hidden="true" data-sn="e33"></div>
+      </div>
+    </div>
+
+    <div class="table__name" data-sn="e34">
+      <div class="stitched" data-sn="e35">
+        <h1 data-sn="e36">Nonna's</h1>
+        <svg aria-hidden="true" data-sn="e37">
+          <defs>
+            <mask id="sewmask" maskUnits="userSpaceOnUse">
+              <rect class="sew-mask" x="0.6%" y="3%" width="98.8%" height="94%" rx="12" pathLength="1000"></rect>
+            </mask>
+          </defs>
+          <rect class="run" x="0.6%" y="3%" width="98.8%" height="94%" rx="12" mask="url(#sewmask)"></rect>
+        </svg>
+      </div>
+      <p class="table__strap" data-sn="e38">Family-run Italian, Leeds. Tuesday to Sunday.</p>
+      <div class="table__ways" data-sn="e39">
+        <a class="btn" href="#book" data-sn="e40">
+          <i data-lucide="phone" aria-hidden="true" data-sn="e41"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-sn="e42"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></i>
+          Ring to book
+        </a>
+        <a class="textlink" href="menu.html" data-sn="e43">
+          See the menu
+          <i data-lucide="arrow-right" aria-hidden="true" data-sn="e44"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-sn="e45"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></i>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="statement" aria-label="About Nonna's" data-sn="e46">
+    <div data-sn="e47">
+      <span class="label" data-sn="e48">Nonna's</span>
+      <p data-sn="e49">
+        <span class="ln" data-sn="e50">A family-run Italian</span>
+        <span class="ln" data-sn="e51">restaurant in Leeds.</span>
+        <span class="ln" data-sn="e52">Wood-fired pizza, a</span>
+        <span class="ln" data-sn="e53">set lunch, and a</span>
+        <span class="ln" data-sn="e54">table for you,</span>
+        <span class="ln" data-sn="e55">Tuesday to Sunday.</span>
+      </p>
+    </div>
+  </section>
+
+  <section class="pizza" id="pizza" aria-labelledby="pizza-title" data-sn="e56">
+    <div class="pizza__img" data-sn="e57">
+      <img src="stock/made-wood-oven-pizza.jpg" width="1344" height="896" alt="A pizza baking on the stone floor of a wood-fired oven, flames glowing behind it" data-sn="e58">
+    </div>
+    <div class="pizza__vignette" aria-hidden="true" data-sn="e59"></div>
+    <div class="pizza__shade" aria-hidden="true" data-sn="e60"></div>
+    <div class="pizza__copy" data-sn="e61">
+      <span class="label label--light" data-sn="e62">From the wood oven</span>
+      <h2 id="pizza-title" data-sn="e63">Wood-fired pizza</h2>
+      <a class="textlink textlink--light" href="menu.html" data-sn="e64">
+        Pizza menu
+        <i data-lucide="arrow-right" aria-hidden="true" data-sn="e65"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-sn="e66"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></i>
+      </a>
+    </div>
+  </section>
+
+  <section class="lunch" id="lunch" aria-labelledby="lunch-title" data-sn="e67">
+    <div class="wrap lunch__grid" data-sn="e68">
+      <div class="place" data-sn="e69">
+        <svg class="place__fork" viewBox="0 0 24 120" width="24" height="120" aria-hidden="true" data-sn="e70">
+          <path d="M12 118V44M5 4v26q0 10 7 10q7 0 7-10V4M12 4v24"></path>
+        </svg>
+        <div class="place__plate" data-sn="e71">
+          <img src="stock/made-plated-dish.jpg" width="1024" height="1024" alt="A plated main course of roast chicken with greens, served on a dark restaurant table" data-sn="e72">
+        </div>
+        <svg class="place__knife" viewBox="0 0 24 120" width="24" height="120" aria-hidden="true" data-sn="e73">
+          <path d="M12 118V3c8 8 10 30 6 44c-1 4-3 5-6 5"></path>
+        </svg>
+      </div>
+      <div class="lunch__copy" data-sn="e74">
+        <span class="label" data-sn="e75">Lunch</span>
+        <h2 id="lunch-title" data-sn="e76">The set lunch</h2>
+        <p class="lede" data-sn="e77">A set menu, served at lunchtime.</p>
+        <span class="blank-row" data-sn="e78"><span data-blank="" data-sn="e79"><span class="b" data-sn="e80">Days and hours the set lunch is served</span></span></span>
+        <span class="blank-row" data-sn="e81"><span data-blank="" data-sn="e82"><span class="b" data-sn="e83">Courses and price of the set lunch</span></span></span>
+        <a class="textlink" href="menu.html" data-sn="e84">
+          See the set lunch
+          <i data-lucide="arrow-right" aria-hidden="true" data-sn="e85"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-sn="e86"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></i>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="family" id="family" aria-labelledby="family-title" data-sn="e87">
+    <img class="family__img" src="stock/kneading-bread-by-hand.jpg" width="1600" height="1385" alt="Hands kneading a ball of dough on a floured pine board, with a bench scraper beside it" data-sn="e88">
+    <div class="family__card" data-sn="e89">
+      <span class="label" data-sn="e90">Family-run</span>
+      <h2 id="family-title" data-sn="e91">A family's kitchen</h2>
+      <p data-sn="e92">Nonna's is run by the family.</p>
+      <span data-blank="" data-sn="e93"><span class="b" data-sn="e94">The family's story and the name, in their own words</span></span>
+    </div>
+  </section>
+
+  <section class="hours" id="hours" aria-labelledby="hours-title" data-sn="e95">
+    <div class="menu-card" data-sn="e96">
+      <span class="label" data-sn="e97">When we're open</span>
+      <h2 id="hours-title" data-sn="e98">Opening hours</h2>
+      <dl class="hours__list" data-sn="e99">
+        <div class="hours__row" data-sn="e100"><dt data-sn="e101">Tuesday</dt><dd class="leader" aria-hidden="true" data-sn="e102"></dd><dd data-sn="e103"><span data-blank="" data-sn="e104"><span class="b" data-sn="e105">Opening and closing times</span></span></dd></div>
+        <div class="hours__row" data-sn="e106"><dt data-sn="e107">Wednesday</dt><dd class="leader" aria-hidden="true" data-sn="e108"></dd><dd data-sn="e109"><span data-blank="" data-sn="e110"><span class="b" data-sn="e111">Opening and closing times</span></span></dd></div>
+        <div class="hours__row" data-sn="e112"><dt data-sn="e113">Thursday</dt><dd class="leader" aria-hidden="true" data-sn="e114"></dd><dd data-sn="e115"><span data-blank="" data-sn="e116"><span class="b" data-sn="e117">Opening and closing times</span></span></dd></div>
+        <div class="hours__row" data-sn="e118"><dt data-sn="e119">Friday</dt><dd class="leader" aria-hidden="true" data-sn="e120"></dd><dd data-sn="e121"><span data-blank="" data-sn="e122"><span class="b" data-sn="e123">Opening and closing times</span></span></dd></div>
+        <div class="hours__row" data-sn="e124"><dt data-sn="e125">Saturday</dt><dd class="leader" aria-hidden="true" data-sn="e126"></dd><dd data-sn="e127"><span data-blank="" data-sn="e128"><span class="b" data-sn="e129">Opening and closing times</span></span></dd></div>
+        <div class="hours__row" data-sn="e130"><dt data-sn="e131">Sunday</dt><dd class="leader" aria-hidden="true" data-sn="e132"></dd><dd data-sn="e133"><span data-blank="" data-sn="e134"><span class="b" data-sn="e135">Opening and closing times</span></span></dd></div>
+        <div class="hours__row hours__row--closed" data-sn="e136"><dt data-sn="e137">Monday</dt><dd class="leader" aria-hidden="true" data-sn="e138"></dd><dd data-sn="e139">Closed</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="book" id="book" aria-labelledby="book-title" data-sn="e140">
+    <div class="wrap book__grid" data-sn="e141">
+      <div class="round" data-sn="e142">
+        <svg viewBox="0 0 440 440" role="img" aria-label="A round table seen from above, laid with a place for each person chosen" data-sn="e143">
+          <circle class="tabletop" cx="220" cy="220" r="150"></circle>
+          <circle cx="220" cy="220" r="141" opacity=".45"></circle>
+          <circle cx="220" cy="220" r="12"></circle>
+          <circle cx="220" cy="220" r="5"></circle>
+          <g class="seats">
+            <g class="seat"><g transform="rotate(0 220 220)"><path d="M192 54Q220 40 248 54"></path><circle cx="220" cy="108" r="24"></circle><circle cx="220" cy="108" r="16"></circle><path d="M186 132V104M182 86v11q0 6 4 6q4 0 4-6V86M186 86v12"></path><path d="M254 132V86c5 5 7 16 4 24c-1 2-2 3-4 3"></path></g></g>
+            <g class="seat"><g transform="rotate(180 220 220)"><path d="M192 54Q220 40 248 54"></path><circle cx="220" cy="108" r="24"></circle><circle cx="220" cy="108" r="16"></circle><path d="M186 132V104M182 86v11q0 6 4 6q4 0 4-6V86M186 86v12"></path><path d="M254 132V86c5 5 7 16 4 24c-1 2-2 3-4 3"></path></g></g>
+            <g class="seat"><g transform="rotate(90 220 220)"><path d="M192 54Q220 40 248 54"></path><circle cx="220" cy="108" r="24"></circle><circle cx="220" cy="108" r="16"></circle><path d="M186 132V104M182 86v11q0 6 4 6q4 0 4-6V86M186 86v12"></path><path d="M254 132V86c5 5 7 16 4 24c-1 2-2 3-4 3"></path></g></g>
+            <g class="seat"><g transform="rotate(270 220 220)"><path d="M192 54Q220 40 248 54"></path><circle cx="220" cy="108" r="24"></circle><circle cx="220" cy="108" r="16"></circle><path d="M186 132V104M182 86v11q0 6 4 6q4 0 4-6V86M186 86v12"></path><path d="M254 132V86c5 5 7 16 4 24c-1 2-2 3-4 3"></path></g></g>
+            <g class="seat"><g transform="rotate(45 220 220)"><path d="M192 54Q220 40 248 54"></path><circle cx="220" cy="108" r="24"></circle><circle cx="220" cy="108" r="16"></circle><path d="M186 132V104M182 86v11q0 6 4 6q4 0 4-6V86M186 86v12"></path><path d="M254 132V86c5 5 7 16 4 24c-1 2-2 3-4 3"></path></g></g>
+            <g class="seat"><g transform="rotate(225 220 220)"><path d="M192 54Q220 40 248 54"></path><circle cx="220" cy="108" r="24"></circle><circle cx="220" cy="108" r="16"></circle><path d="M186 132V104M182 86v11q0 6 4 6q4 0 4-6V86M186 86v12"></path><path d="M254 132V86c5 5 7 16 4 24c-1 2-2 3-4 3"></path></g></g>
+            <g class="seat"><g transform="rotate(135 220 220)"><path d="M192 54Q220 40 248 54"></path><circle cx="220" cy="108" r="24"></circle><circle cx="220" cy="108" r="16"></circle><path d="M186 132V104M182 86v11q0 6 4 6q4 0 4-6V86M186 86v12"></path><path d="M254 132V86c5 5 7 16 4 24c-1 2-2 3-4 3"></path></g></g>
+            <g class="seat"><g transform="rotate(315 220 220)"><path d="M192 54Q220 40 248 54"></path><circle cx="220" cy="108" r="24"></circle><circle cx="220" cy="108" r="16"></circle><path d="M186 132V104M182 86v11q0 6 4 6q4 0 4-6V86M186 86v12"></path><path d="M254 132V86c5 5 7 16 4 24c-1 2-2 3-4 3"></path></g></g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="book__copy" data-sn="e144">
+        <span class="label" data-sn="e145">By phone</span>
+        <h2 id="book-title" data-sn="e146">Book a table</h2>
+        <fieldset class="chips" data-sn="e147">
+          <legend data-sn="e148">How many of you?</legend>
+          <div class="chips__row" data-sn="e149">
+            <label class="chip" data-sn="e150"><input type="radio" name="party" id="n2" value="2" checked="" data-sn="e151"><span data-sn="e152">2</span></label>
+            <label class="chip" data-sn="e153"><input type="radio" name="party" id="n3" value="3" data-sn="e154"><span data-sn="e155">3</span></label>
+            <label class="chip" data-sn="e156"><input type="radio" name="party" id="n4" value="4" data-sn="e157"><span data-sn="e158">4</span></label>
+            <label class="chip" data-sn="e159"><input type="radio" name="party" id="n5" value="5" data-sn="e160"><span data-sn="e161">5</span></label>
+            <label class="chip" data-sn="e162"><input type="radio" name="party" id="n6" value="6" data-sn="e163"><span data-sn="e164">6</span></label>
+            <label class="chip" data-sn="e165"><input type="radio" name="party" id="n7" value="7 or more" data-sn="e166"><span data-sn="e167">7 or more</span></label>
+          </div>
+        </fieldset>
+        <p class="ask" aria-live="polite" data-sn="e168">
+          <span class="ask__n ask__n--2" data-sn="e169">Ring and ask for a table for 2.</span>
+          <span class="ask__n ask__n--3" data-sn="e170">Ring and ask for a table for 3.</span>
+          <span class="ask__n ask__n--4" data-sn="e171">Ring and ask for a table for 4.</span>
+          <span class="ask__n ask__n--5" data-sn="e172">Ring and ask for a table for 5.</span>
+          <span class="ask__n ask__n--6" data-sn="e173">Ring and ask for a table for 6.</span>
+          <span class="ask__n ask__n--7" data-sn="e174">Ring and ask about a larger table.</span>
+        </p>
+        <p class="note" data-sn="e175">This only sets the table on screen. It books nothing. Bookings are taken by phone.</p>
+        <p class="book__phone" id="book-phone" data-sn="e176"><span data-blank="" data-sn="e177"><span class="b" data-sn="e178">Phone number for bookings</span></span></p>
+        <a class="btn" href="visit.html" data-sn="e179">
+          <i data-lucide="phone" aria-hidden="true" data-sn="e180"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-sn="e181"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></i>
+          Ring to book
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot" data-shared="" data-sn="e182">
+  <div class="wrap" data-sn="e183">
+    <div class="foot__grid" data-sn="e184">
+      <div class="foot__col" data-sn="e185">
+        <a class="wordmark" href="index.html" data-sn="e186">
+          <svg viewBox="0 0 24 24" aria-hidden="true" data-sn="e187"><circle cx="12" cy="12" r="9.5"></circle><circle cx="12" cy="12" r="5.5"></circle></svg>
+          Nonna's
+        </a>
+        <p class="foot__line" data-sn="e188">Family-run Italian restaurant, Leeds</p>
+      </div>
+      <div class="foot__col" data-sn="e189">
+        <h2 data-sn="e190">Find us</h2>
+        <address data-sn="e191">
+          <span data-blank="" data-sn="e192"><span class="b" data-sn="e193">Street address in Leeds</span></span>
+          <span data-blank="" data-sn="e194"><span class="b" data-sn="e195">Phone number for bookings</span></span>
+        </address>
+        <p class="foot__hours" data-sn="e196">Open Tuesday to Sunday. Closed Monday.</p>
+      </div>
+      <div class="foot__col" data-sn="e197">
+        <h2 data-sn="e198">Pages</h2>
+        <ul data-sn="e199">
+          <li data-sn="e200"><a href="index.html" data-sn="e201">Home</a></li>
+          <li data-sn="e202"><a href="menu.html" data-sn="e203">Menu</a></li>
+          <li data-sn="e204"><a href="visit.html" data-sn="e205">Visit and book</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="photo-credits" data-sn="e206">Photographs: focaccia on a board, pizza in a wood-fired oven, plated roast chicken and hands kneading dough are stock images.</p>
+  </div>
+<p class="photo-credits" data-credits="" data-sn="e207">Photographs, each cropped and toned to fit this page: <a href="https://commons.wikimedia.org/wiki/File:Kneading_bread_by_hand.jpg" data-sn="e208">Kneading bread by hand</a> by Anna.Massini, <a href="https://creativecommons.org/licenses/by/4.0/" data-sn="e209">CC BY 4.0</a>.</p></footer>
+</body></html>

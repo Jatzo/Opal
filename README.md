@@ -1,1 +1,222 @@
 # Opal
+
+Opal designs and builds a website from a description you type. It writes the design in words
+first. You read it, then it builds. Nothing is built until you say so.
+
+It is a folder of plain files: one page, one stylesheet and ten scripts, with no build step.
+It runs inside the Claude desktop app, which gives it a model to ask, a private store for your
+sites and a way to save files.
+
+## In short
+
+- You describe a business. Opal comes back with a direction: what the site is, how it is laid
+  out, its colours, its typefaces and what moves.
+- You build it, ask for another, or change the description.
+- The built site is yours to change. Click any part to edit its text, fill, layout, effects
+  and order. Pin a note on one part and only that part is rewritten, shown before and after.
+- Every change is a version, and any version can be opened again.
+- Export gives one HTML file for a page, or a zip for a site of several.
+
+A page built the usual way carries no script. Whatever moves, and whatever answers the reader,
+does so in CSS alone. A page built the older way may carry one script, Opal's own, for motion
+that follows the pointer. Where the description gives no fact, the page shows a marked blank
+that says what belongs there. It does not make one up.
+
+## Three sites it built
+
+One page, three pages and five pages, for three made-up businesses. The pages are in
+[showcase](showcase). Each file stands alone and opens straight from the disk.
+
+### Tern, one page
+
+A code reviewer for software teams. The page is laid out like the tool its visitors work in: a
+rail down the left listing its parts, and a wide pane beside it. The first screen is a drawn
+pull request, and the Accept fix button on it works.
+
+<img src="showcase/pictures/tern-1.jpg" alt="Tern's first screen: a drawn pull request with a comment and an Accept fix button" width="800">
+<img src="showcase/pictures/tern-2.jpg" alt="Tern's diagram of a review running inside the customer's own cloud" width="800">
+
+[Open the page](showcase/tern/index.html)
+
+### Hollin & Wray, three pages
+
+Two furniture makers in Hebden Bridge. A classic layout, with each page opening on a screen of
+its own: the workbench, a workshop drawing, a dovetail joint. Choosing four or six chairs draws
+them round the table and changes the price.
+
+<img src="showcase/pictures/hollin-and-wray-1.jpg" alt="Hollin and Wray's first screen: a workbench with a table drawn over it in one white line" width="800">
+<img src="showcase/pictures/hollin-and-wray-2.jpg" alt="The commissions page: a dining table for six drawn in white line on indigo" width="800">
+<img src="showcase/pictures/hollin-and-wray-3.jpg" alt="A table, a chair and a bench drawn apart in their pieces, with prices" width="800">
+
+[Open the site](showcase/hollin-and-wray/index.html)
+
+### Sedgewick Farm, five pages
+
+A pick-your-own fruit farm near Ledbury. The home page is built on a season chart with a row
+for each fruit, under a chalk board of what is ready this week. The other pages carry a weight
+reckoner, a class-size cost, a sketch of the way and a summer and winter switch for the hours.
+
+<img src="showcase/pictures/sedgewick-farm-1.jpg" alt="Sedgewick Farm's home page: a chalk board of what is ready to pick this week" width="800">
+<img src="showcase/pictures/sedgewick-farm-2.jpg" alt="The season chart, with raspberries chosen and its price shown beneath" width="800">
+<img src="showcase/pictures/sedgewick-farm-3.jpg" alt="The Find us page: a sketch of the way from Ledbury to the farm and its car park" width="800">
+
+[Open the site](showcase/sedgewick-farm/index.html)
+
+### How these three were made
+
+I did not build them inside the app. I ran Opal on my own machine with a stand-in for the app,
+`_test/bridge.html`. It writes each request Opal makes to a file and waits for an answer file.
+A model outside the app answered all 23 requests. Opal did the rest: its own requests, the
+cleaning, the checks, the joining of pages and the export.
+
+- Research was off, so no real site was read.
+- The businesses are made up. The phone numbers are from the range Ofcom keeps for television
+  drama, and the email addresses end in `.example`.
+- The photographs are from Opal's library. None is of the business it stands for.
+- Opal sent one page back to be written again: the commissions page for Hollin & Wray. That
+  page still carries the site's stylesheet twice, 37 KB of CSS where 20 KB would do.
+- On the Sedgewick map, at phone width, the label "Parking, 80 cars" runs into a roof. I left
+  it as built.
+- The check that picks photographs passed one it should not have: hands marking cloth with
+  tailor's chalk, for a furniture maker. The design left it out.
+
+## Running it
+
+Opal runs as an artifact in the Claude desktop app. I publish this folder there as a private
+artifact and open it from the app. Research, saving sites and asking for a build all need the
+app.
+
+Outside the app the same page opens as a demonstration. It holds one example site, built from
+canned replies, that you can edit. Nothing is sent to a model. To see it, serve the folder and
+open it:
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1
+```
+
+Then open `http://localhost:8765/index.html`.
+
+Two pages run a whole build on your own machine with a stand-in for the model, and send
+nothing anywhere: `_test/free-dry.html` and `_test/kit-dry.html`. They prove the plumbing.
+They say nothing about what a real model designs.
+
+The bridge runs a real build with the answers written by hand or by anything else that can
+write a file. Start it, open the page it serves, and turn "Read real sites first" off:
+
+```powershell
+python _test/_bridge/server.py
+```
+
+Then open `http://127.0.0.1:8766/_test/bridge.html?site=name`. Each request lands in
+`_test/_bridge/queue` as `0001.prompt.txt`, and the page waits for `0001.answer.txt` beside
+it. `python _test/_bridge/status.py` lists what is waiting. Export saves into
+`_test/_bridge/saved`.
+
+## The choices
+
+| Choice | Options |
+|---|---|
+| Pages | One, Three, Five |
+| Layout | Classic (a bar, a column, parts stacked), or Different |
+| Opening | Standard, or Showpiece (the first screen is one picture or drawn scene) |
+| Read real sites first | On or off. On needs the desktop app |
+| Older method | Builds from a kit of parts. It greys the other four |
+
+One page takes about 10 minutes. Several take about 4 minutes a page: 12 for three, 20 for
+five.
+
+## The checks
+
+Serve the folder as above, then open each address. These are the results on 4 December 2026.
+
+| Check | Address | Result |
+|---|---|---|
+| Self-tests | `/index.html?selftest` | 379 passed, 0 failed |
+| First, waiting and direction screens | `/_test/free-dry.html?startcheck` | 30 passed, 0 failed |
+| Hostile pages | `/_test/security-probe.html` | 61 pages. 0 got a request out. No script ran |
+| Hostile stylesheets | `/_test/css-judge.html` | 94,068 attacks tried. 0 got out |
+| A first screen, playing and still | `/_test/still-first.html` | The same when still. Needs a computer set to reduce motion |
+
+The hostile pages take about a minute and the stylesheets about 40 seconds. Leave the tab in
+front while they run.
+
+The stylesheet check drops attacks into every real stylesheet it finds in the built pages on
+disk, so its count follows how many pages are there. On my disk that was 38 pages, 77
+stylesheets and 486 style attributes. A fresh clone holds 8 such pages and tried 11,880
+attacks, with 0 out.
+
+## What I found
+
+- The first cleaning of stylesheets leaked. Against 23,517 of the same attacks, 2,548 got out.
+  I replaced it, and the stylesheet check exists to hold the new one. The old cleaning is kept
+  in `_test/_before` for the comparison.
+- A page written by a model is never trusted. It is cleaned against an allowlist before it is
+  drawn, and cleaned once more on its way out. An exported file also carries its own rule. No
+  script runs but Opal's own motion script, named by its hash. No form can send. No address
+  outside the file loads except Google Fonts.
+- Photographs chosen by tags alone were often wrong for the business. Opal now shows the model
+  a sheet of the candidates and asks, of each one, whether a visitor would take it for this
+  business's own place, work or thing. It still gets some wrong, as above.
+- 28 files in `stock/` are in neither the credits list nor the library. They are not used and
+  should not be published.
+
+## What it cost
+
+- About 15,500 lines of JavaScript in ten scripts. That leaves out the photograph list (10,537
+  lines of data) and the self-test (1,945 lines).
+- 94 MB of photographs. A clone is slow because of them.
+- About 10 minutes of waiting for one page, and 20 for five.
+- Nine showcase pages took 23 requests.
+- No build step, so the browser gets the scripts as they are written, comments and all.
+
+## What I would not trust
+
+- It is tried in one browser family only: Chrome and Edge. Motion tied to scrolling needs
+  `animation-timeline`, and a browser without it shows the same page held still.
+- A long page can run out of time and need a second go.
+- The photographs come from a library of 384. A business with its own look needs its own
+  pictures.
+- The hostile pages and stylesheets are attacks I thought of. Nobody outside has tried to
+  break it.
+- The dry runs and the screen check use a stand-in for the model. They show that each choice
+  reaches the request and that the screens hold together. They do not show that a build is
+  good.
+- The three showcase sites were answered outside the app. A build inside it uses the same
+  requests and may come out differently.
+- Saved sites live in the app's private store, not in this folder. Export anything you want to
+  keep.
+- A built page is honest about what it does not know, so it ships with marked blanks. Someone
+  has to fill them in.
+- The tool's own page loads its icons from unpkg, pinned to one version with an integrity
+  hash, and its typefaces from Google Fonts. A built page loads typefaces from Google Fonts
+  and nothing else from outside.
+
+## What is in the folder
+
+| File | What it holds |
+|---|---|
+| `index.html`, `app.css` | The page and its stylesheet |
+| `core.js` | The logic with no interface: cleaning, versions, export |
+| `app.js` | The interface |
+| `prompts.js` | The requests the page sends |
+| `guides.js`, `kit.js`, `fonts.js` | Design rules, the kit for the older method, typeface names |
+| `motion.js` | The one script a built page may carry: motion that follows the pointer |
+| `stone.js` | The opal drawn on the first screen |
+| `stock.js`, `stock/` | The photograph library and what each picture shows |
+| `demo.js` | The example site shown outside the app |
+| `selftest.js` | The self-test |
+| `_test/` | The checks, the dry runs and the bridge |
+| `showcase/` | The three sites above |
+
+## Licences
+
+- The code is under the MIT licence. See `LICENSE`. It covers the code only.
+- The design rules in `guides.js` are adapted from a design guide published under the MIT
+  licence. Its notice is in `licences.txt`.
+- The icons on a built page are drawn from the shapes of Lucide, under the ISC licence. Its
+  notice is in `licences.txt` too.
+- 211 photographs are from Wikimedia Commons: 161 under CC BY-SA 4.0, 13 under CC BY 4.0, 31
+  under CC0 and 6 in the public domain. Each is listed in `stock/CREDITS.txt` with its author,
+  licence and source. A page that uses one credits it in its footer.
+- 173 pictures, named `made-...`, were made for this library. They are released under CC0: use
+  them for anything, with no credit.

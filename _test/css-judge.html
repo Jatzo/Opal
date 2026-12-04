@@ -1,0 +1,24 @@
+<!doctype html>
+<base href="../">
+<meta charset="utf-8">
+<title>The browser as the judge of a cleaned stylesheet</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; color: #1c1c1c; background: #f4f4f1; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  pre { white-space: pre-wrap; font-size: 12px; background: #fff; border: 1px solid #c9c9c2; padding: 8px; }
+  iframe { position: absolute; left: -9999px; width: 300px; height: 100px; border: 0; }
+</style>
+<h1>The browser as the judge of a cleaned stylesheet</h1>
+<p id="what">Starting.</p>
+<pre id="detail"></pre>
+<iframe id="reader" sandbox="allow-same-origin" title="Where the browser reads each stylesheet"></iframe>
+<script src="stock.js" charset="utf-8"></script>
+<script src="guides.js" charset="utf-8"></script>
+<script src="fonts.js" charset="utf-8"></script>
+<script src="kit.js" charset="utf-8"></script>
+<script src="prompts.js" charset="utf-8"></script>
+<script src="motion.js" charset="utf-8"></script>
+<script src="_test/_before/core-v27.js" charset="utf-8"></script>
+<script>window.SiteNotesCoreBefore = window.SiteNotesCore; window.SiteNotesCore = undefined;</script>
+<script src="core.js" charset="utf-8"></script>
+<script src="_test/css-judge.js" charset="utf-8"></script>
