@@ -127,12 +127,12 @@ five.
 
 ## The checks
 
-Serve the folder as above, then open each address. These are the results on 4 December 2026.
+Serve the folder as above, then open each address. These are the results on 5 December 2026.
 
 | Check | Address | Result |
 |---|---|---|
-| Self-tests | `/index.html?selftest` | 379 passed, 0 failed |
-| First, waiting and direction screens | `/_test/free-dry.html?startcheck` | 30 passed, 0 failed |
+| Self-tests | `/index.html?selftest` | 393 passed, 0 failed |
+| First, waiting and direction screens | `/_test/free-dry.html?startcheck` | 31 passed, 0 failed |
 | Hostile pages | `/_test/security-probe.html` | 61 pages. 0 got a request out. No script ran |
 | Hostile stylesheets | `/_test/css-judge.html` | 94,068 attacks tried. 0 got out |
 | A first screen, playing and still | `/_test/still-first.html` | The same when still. Needs a computer set to reduce motion |
@@ -157,13 +157,18 @@ attacks, with 0 out.
 - Photographs chosen by tags alone were often wrong for the business. Opal now shows the model
   a sheet of the candidates and asks, of each one, whether a visitor would take it for this
   business's own place, work or thing. It still gets some wrong, as above.
+- A page can cut its own scroll animations loose. It gives a timeline to a whole scene, then
+  names each animation with the `animation` shorthand, which sets the timeline back. One page
+  built in the app did this in 15 rules, and its main scene never played. Opal now ties such
+  rules again when a page is built, and says so in the page's report. Where it cannot be
+  sure, it leaves the rule and says that too.
 - 28 files in `stock/` are in neither the credits list nor the library. They are not used and
   should not be published.
 
 ## What it cost
 
-- About 15,500 lines of JavaScript in ten scripts. That leaves out the photograph list (10,537
-  lines of data) and the self-test (1,945 lines).
+- About 15,600 lines of JavaScript in ten scripts. That leaves out the photograph list (10,537
+  lines of data) and the self-test (2,013 lines).
 - 94 MB of photographs. A clone is slow because of them.
 - About 10 minutes of waiting for one page, and 20 for five.
 - Nine showcase pages took 23 requests.

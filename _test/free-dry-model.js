@@ -24,6 +24,9 @@ h1 { font-size: clamp(2.4rem, 7vw, 5.5rem); line-height: 0.95; margin: 0 0 1rem;
 .boat { width: 120px; height: 36px; background: var(--buoy); border-radius: 0 0 40px 40px; position: absolute; bottom: 1.2rem; left: 6vw; }
 @keyframes cross { to { translate: 70vw 0; } }
 @media (prefers-reduced-motion: no-preference) { .boat { animation: cross 14s ease-in-out infinite alternate; } }
+main { view-timeline-name: --page; }
+@keyframes settle { from { opacity: 0.4; } }
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { main * { animation-timeline: --page; } main h2 { animation: settle linear both; } } }
 main { padding: 3rem 6vw; display: grid; gap: 2.5rem; }
 table { border-collapse: collapse; width: 100%; max-width: 40rem; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); }

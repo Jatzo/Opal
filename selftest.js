@@ -1933,6 +1933,74 @@ window.SiteNotesSelfTest = async function () {
     check("a code stuck to a longer word, too long or too short, is not a colour",
       Core.coloursNamed("x#abcdef and #abcdefg and #12345 and ##aabbcc and #aabbccdd").length === 0 && Core.coloursNamed("ends on one #aabbcc").length === 1);
 
+    // A page can give a timeline to a whole scene and then lose it, rule by rule, to the animation shorthand.
+    // The checks sit in a block of their own, so their names cannot meet the names used above.
+    {
+    const scenePage =(css, body) => new DOMParser().parseFromString("<!doctype html><html><head><title>x</title><style>" + css + "</style></head><body>" +
+      (body || '<div class="scene"><p class="step">one</p><p class="step">two</p></div>') + "</body></html>", "text/html");
+    const ownCss = (doc) => [...doc.querySelectorAll("style")].filter((sheet) => !sheet.id).map((sheet) => sheet.textContent).join("\n");
+    const mend = (css, body) => {
+      const doc = scenePage(css, body);
+      const before = ownCss(doc);
+      const found = Core.tieScrollMotion(doc);
+      return { doc, found, css: ownCss(doc), same: ownCss(doc) === before };
+    };
+    const SCENE = ".scene *{animation-timeline:--s}";
+    const lost = mend(SCENE + ".step{animation:rise linear both}");
+    check("a rule that lost its scroll link through the shorthand is tied again, once",
+      lost.found.checked && lost.found.tied === 1 && lost.found.loose === 0 && lost.css.includes(".step{animation-timeline:--s}") &&
+      Core.tieScrollMotion(lost.doc).tied === 0 && ownCss(lost.doc) === lost.css);
+    const clocked = mend(SCENE + ".step{animation:rise 2s linear both}");
+    const beside = mend(SCENE + ".step{animation:rise linear both}.step{animation:spin 2s infinite}");
+    check("a rule with a duration of its own is left alone, and so is a rule beside it on the same part",
+      clocked.found.tied === 0 && clocked.found.loose === 0 && clocked.same && beside.found.tied === 0 && beside.found.loose === 1 && beside.same);
+    const named = mend(SCENE + ".step{animation:rise linear both;animation-timeline:view()}");
+    const firmScene = mend(".scene *{animation-timeline:--s !important}.step{animation:rise linear both}");
+    check("a rule that already names its timeline is left alone, and so is one under a scope marked important",
+      named.found.tied === 0 && named.found.loose === 0 && named.same && firmScene.found.tied === 0 && firmScene.found.loose === 0 && firmScene.same);
+    const pseudo = mend(SCENE + ".step::before{content:'';animation:rise linear both}");
+    check("a pseudo-element's animation is tied through its element", pseudo.found.tied === 1 && pseudo.css.includes(".step::before{animation-timeline:--s}"));
+    const wrapped = mend("@supports (animation-timeline: view()){@media (prefers-reduced-motion: no-preference){" + SCENE + ".step{animation:rise linear both}}}");
+    const wideOnly = mend("@media (min-width: 900px){" + SCENE + "}.step{animation:rise linear both}");
+    check("the added rule sits inside the same conditions as the rule it mends, and inside those of the scope it is tied to",
+      wrapped.css.includes("@supports (animation-timeline: view()){@media (prefers-reduced-motion: no-preference){.step{animation-timeline:--s}}}") &&
+      wideOnly.css.includes("@media (min-width: 900px){.step{animation-timeline:--s}}"));
+    const plainPage = scenePage(".step{animation:rise 1s both}.a{color:red}");
+    const plainBefore = serialise(plainPage);
+    const plainFound = Core.tieScrollMotion(plainPage);
+    check("a page with no scroll animation is not changed by a single character",
+      plainFound.checked && plainFound.tied === 0 && plainFound.loose === 0 && serialise(plainPage) === plainBefore);
+    const ranged = mend(".step{animation:rise linear both;animation-range:entry 0% cover 40%}");
+    check("a range with no timeline anywhere is counted as loose and not changed", ranged.found.tied === 0 && ranged.found.loose === 1 && ranged.same);
+    const held = scenePage(SCENE + ".step{animation:rise linear both}");
+    Core.holdForEditing(held);
+    const heldFound = Core.tieScrollMotion(held);
+    const heldOut = (await cleanExport(serialise(held))).html;
+    check("the mend goes into the page's own stylesheet, not the editor's, and is still there after export",
+      heldFound.tied === 1 && !held.getElementById("sn-hold").textContent.includes("--s") && ownCss(held).includes(".step{animation-timeline:--s}") &&
+      heldOut.includes(".step{animation-timeline:--s}") && !heldOut.includes("sn-hold"));
+    const outside = mend(SCENE + ".step{animation:rise linear both}", '<div class="scene"><p class="step">in</p></div><p class="step">out</p>');
+    check("a rule that also matches a part outside the scene is left alone and counted as loose", outside.found.tied === 0 && outside.found.loose === 1 && outside.same);
+    const twoScenes = '<div class="a"><p class="step">x</p></div><div class="b"><p class="step">y</p></div>';
+    const TWO = ".a *{animation-timeline:--a}.b *{animation-timeline:--b}";
+    const each = mend(TWO + ".a .step{animation:rise linear both}.b .step{animation:rise linear both}", twoScenes);
+    const shared = mend(TWO + ".step{animation:rise linear both}", twoScenes);
+    check("two scenes are each tied to their own timeline, and a rule shared between them is left alone",
+      each.found.tied === 2 && each.css.includes(".a .step{animation-timeline:--a}") && each.css.includes(".b .step{animation-timeline:--b}") &&
+      shared.found.tied === 0 && shared.found.loose === 1 && shared.same);
+    const borrowedTime = mend(":root{--d:2s}" + SCENE + ".step{animation:rise var(--d) linear both}");
+    check("a duration given through a custom property is left alone", borrowedTime.found.tied === 0 && borrowedTime.same);
+    const mixed = mend(SCENE + ".step{animation:rise linear both, spin 2s infinite}");
+    check("a list of animations with one timed among them is left alone", mixed.found.tied === 0 && mixed.same);
+    const layered = mend("@layer base{.step{animation:rise linear both}}" + SCENE);
+    check("a rule inside a layer is left alone and counted as loose", layered.found.tied === 0 && layered.found.loose === 1 && layered.same);
+    const unread = scenePage(SCENE + ".step{animation:rise linear both}");
+    const unreadBefore = ownCss(unread);
+    const unreadFound = Core.tieScrollMotion(unread, false);
+    check("a browser that cannot read a timeline is reported as not checked",
+      unreadFound.checked === false && unreadFound.tied === 0 && ownCss(unread) === unreadBefore && Core.tieScrollMotion(scenePage(".a{color:red}"), false).checked === true);
+    }
+
     const keptPaths = [];
     const keptShelf = { doc: () => keptShelf, collection: () => keptShelf };
     Core.createAccountStore({ doc: (where) => { keptPaths.push(where); return keptShelf; } }, "someone");

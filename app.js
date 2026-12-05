@@ -1305,6 +1305,11 @@
     const missing = Array.isArray(report.missingIcons) ? report.missingIcons.filter((name) => typeof name === "string") : [];
     if (missing.length) rows.push(warn("The page asked for " + plural(missing.length, "icon") + " the library does not have, so " + (missing.length === 1 ? "it was" : "they were") + " left out: " + missing.join(", ") + "."));
     if (report.iconsUnavailable) rows.push(warn("The icon library did not load when this page was built, so its icons were not drawn."));
+    const scroll = report.scroll && typeof report.scroll === "object" ? report.scroll : {};
+    const tied = Number(scroll.tied) || 0, loose = Number(scroll.loose) || 0;
+    if (tied > 0) rows.push(make("p", { class: "hint", text: plural(tied, "rule") + " had lost " + (tied === 1 ? "its" : "their") + " link to scrolling. Opal tied " + (tied === 1 ? "it" : "them") + " again." }));
+    if (loose > 0) rows.push(warn(plural(loose, "rule") + (loose === 1 ? " looks" : " look") + " set to follow scrolling but could not be tied safely, so " + (loose === 1 ? "it" : "they") + " may not move."));
+    if (scroll.checked === false) rows.push(warn("Scroll links were not checked: this browser does not read them."));
     return group("page-depth", "What is on the page", "Layers", rows);
   }
 
@@ -2790,6 +2795,9 @@
       Core.splitFontLinks(doc);
       const icons = Core.drawIcons(doc);
       if (icons.missing.length || icons.unavailable) report = { missingIcons: icons.missing.slice(0, 40), iconsUnavailable: Boolean(icons.unavailable) };
+      // A page can cut its own scroll animations loose. They are tied again here, and the owner is told only when there is something to tell.
+      const scroll = Core.tieScrollMotion(doc);
+      if (scroll.tied || scroll.loose || !scroll.checked) report = { ...(report || {}), scroll };
     } else {
       // The page's frame is written by the tool, from what the site was dealt. The example site and older sites were dealt none and stay a stack.
       Core.stampFrame(doc, brief && brief.picks);
@@ -3575,7 +3583,7 @@
   // ---------------------------------------------------------------- the first screen
 
   // The results of the checks kept in _test, and the day they were measured. They are changed here after a run.
-  const MEASURED = { on: "4 December 2026", checks: 379, hostilePages: 61, hostileOut: 0, attacks: 94068, attacksOut: 0 };
+  const MEASURED = { on: "5 December 2026", checks: 393, hostilePages: 61, hostileOut: 0, attacks: 94068, attacksOut: 0 };
   // A few words for each example line, in the same order.
   const EXAMPLE_NAMES = ["a bookbinder in Leeds", "a sailing club's tide planner", "a four-person testing firm"];
 

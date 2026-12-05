@@ -3365,6 +3365,94 @@
     doc.head.append(sheet);
   }
 
+  /**
+   * Ties a page's scroll animations to the scroll again where its own stylesheet cut them loose.
+   * A page can give a timeline once, to everything inside a scene, and then name each animation with the
+   * animation shorthand in a later rule. The shorthand sets the timeline back to auto, so the animation runs on
+   * the clock with no duration and jumps to its end, and the scene never plays.
+   * Each rule that did this is given its timeline again, in a rule added after the page's own. Nothing the page
+   * wrote is rewritten. A rule that cannot be tied without a risk of changing something that worked is counted
+   * and left alone. Gives whether it could look, how many rules it tied and how many it left.
+   */
+  function tieScrollMotion(doc, canRead = typeof CSS !== "undefined" && CSS.supports("animation-timeline", "--a")) {
+    const sheets = doc && doc.querySelectorAll ? siteSheets(doc) : [];
+    if (!sheets.some((sheet) => /animation-(?:timeline|range)/i.test(sheet.textContent))) return { checked: true, tied: 0, loose: 0 };
+    // A browser that does not read timelines drops them as it parses, and would find nothing to mend.
+    if (!canRead || typeof CSSStyleSheet !== "function" || !CSSStyleSheet.prototype.replaceSync) return { checked: false, tied: 0, loose: 0 };
+
+    // Only plain rules, and those inside @media and @supports, can be given a rule of their own afterwards that
+    // holds under the same conditions. A rule in a layer, a container or another rule is read and never mended.
+    const rules = [];
+    const walk = (list, around, plain) => {
+      for (const rule of list) {
+        if (rule instanceof CSSStyleRule) {
+          rules.push({ rule, around, plain });
+          if (rule.cssRules && rule.cssRules.length) walk(rule.cssRules, around, false);
+        } else if (rule instanceof CSSMediaRule || rule instanceof CSSSupportsRule) {
+          walk(rule.cssRules, [...around, (rule instanceof CSSMediaRule ? "@media " : "@supports ") + rule.conditionText], plain);
+        } else if (rule.cssRules) walk(rule.cssRules, around, false);
+      }
+    };
+    for (const sheet of sheets) {
+      const parsed = new CSSStyleSheet();
+      try { parsed.replaceSync(sheet.textContent); } catch (error) { continue; }
+      walk(parsed.cssRules, [], true);
+    }
+
+    const said = (entry, name) => entry.rule.style.getPropertyValue(name).trim();
+    const weighty = (entry, name) => entry.rule.style.getPropertyPriority(name) === "important";
+    const listed = (text) => text.split(",").map((part) => part.trim()).filter(Boolean);
+    const timeline = (entry) => { const parts = listed(said(entry, "animation-timeline")); return parts.some((part) => part !== "auto") ? parts.join(", ") : ""; };
+    const names = (entry) => listed(said(entry, "animation-name")).filter((part) => part !== "none");
+    const timed = (entry) => listed(said(entry, "animation-duration")).some((part) => parseFloat(part) > 0);
+    const borrowed = (entry) => /animation[^;]*var\(/i.test(entry.rule.style.cssText);
+    // A pseudo-element cannot be asked for, so its rule is matched through the element it belongs to.
+    const reach = (entry) => {
+      const selector = entry.rule.selectorText.replace(/::?(?:before|after|marker|first-line|first-letter|placeholder|backdrop|selection)\b/gi, "");
+      try { return selector.trim() ? [...doc.querySelectorAll(selector)] : []; } catch (error) { return []; }
+    };
+    for (const entry of rules) entry.reaches = reach(entry);
+
+    // A scope gives a timeline and names no animation: it is meant for whatever is animated beneath it.
+    const scopes = rules.filter((entry) => timeline(entry) && !names(entry).length).map((entry) => ({ ...entry, value: timeline(entry), under: new Set(entry.reaches) }));
+    const firm = scopes.filter((scope) => weighty(scope, "animation-timeline"));
+    const open = scopes.filter((scope) => scope.plain && !weighty(scope, "animation-timeline"));
+    // Text that goes back into the page is the browser's own writing of what the page said. A backslash or an
+    // angle bracket in it would not survive the cleaning a page gets on its way out, so such a rule is left.
+    const writable = (text) => !/[\\<]/.test(text);
+
+    const added = [];
+    let loose = 0;
+    rules.forEach((entry, index) => {
+      // The shorthand leaves "auto" written in the rule. A rule that names its animation the long way does not.
+      if (!names(entry).length || !listed(said(entry, "animation-timeline")).length || timeline(entry) || timed(entry) || borrowed(entry)) return;
+      if (!entry.reaches.length) return;
+      // A scope marked important was never overridden, so nothing beneath it was lost.
+      if (firm.some((scope) => entry.reaches.every((element) => scope.under.has(element)))) return;
+      const over = entry.reaches.map((element) => open.filter((scope) => scope.under.has(element)));
+      const values = new Set(over.flat().map((scope) => scope.value));
+      const ranged = said(entry, "animation-range-start") !== "" && said(entry, "animation-range-start") !== "normal";
+      if (!values.size) { if (ranged) loose += 1; return; }
+      // Already mended: a later rule with the same selector that only gives a timeline.
+      if (rules.some((other, place) => place > index && other.rule.selectorText === entry.rule.selectorText && timeline(other) && !names(other).length)) return;
+      // The added rule comes last, so it would also outrank any other animation on the same parts. It is safe
+      // only where every part sits under one scope and nothing else animates those parts in a way of its own.
+      const rivals = rules.some((other) => other !== entry && (borrowed(other) || (names(other).length && (timed(other) || timeline(other)))) &&
+        other.reaches.some((element) => entry.reaches.includes(element)));
+      const whole = over.every((found) => found.length > 0) && values.size === 1;
+      const scope = over.flat()[0];
+      const conditions = [...new Set([...entry.around, ...scope.around])];
+      if (!whole || rivals || !entry.plain || weighty(entry, "animation-name") || weighty(entry, "animation-timeline") ||
+        ![entry.rule.selectorText, scope.value, ...conditions].every(writable)) { loose += 1; return; }
+      added.push(conditions.map((condition) => condition + "{").join("") + entry.rule.selectorText + "{animation-timeline:" + scope.value + "}" + "}".repeat(conditions.length));
+    });
+    if (added.length) {
+      const last = sheets[sheets.length - 1];
+      last.textContent = last.textContent + "\n" + added.join("\n") + "\n";
+    }
+    return { checked: true, tied: added.length, loose };
+  }
+
   /** The stylesheet every built page starts with: the theme's rules or the kit's, then the motion kit. */
   function pageStyles(theme, plan) {
     const kit = kitOf(plan);
@@ -4390,7 +4478,7 @@
     PAGE_LIMITS, GROUNDS, hasVisualPlace, placeVisual, balanced, buildDigest,
     SCALES, dealScale, DETAILS, GLOWS, dealDetail, ICON_NAMES, iconImage, writeIcons, HERO_FORMS, heroForm, heroIsBuilt, subjectSheet, ownAccent, shouldAsk, withAnswers, FRAMES, frameOf, chooseFrame, stampFrame,
     kitOf, settleKitPlan, kitBody, freeOf, settleFreePlan, arrangementFor, showpieceFor, tellsOf, tellCounts, takeOutTells, tieToPalette, plainColour, picturesNamed, readSight, settleSight, sightOf, SIGHT_SHEET, SIGHT_MOST, leanerEffort, unfinishedPage, upToBody, headOf, pageCount, buildMinutes, buildSummary, noteWork, coloursNamed, settlePages, sharedParts, joinSiteStyles, unfinishedLaterPage, zipStore, siteEntries, holdForEditing, resultLinks, sameSite, shownAddress, settleSearches, settlePicks, settleResearch,
-    linkedFaces, splitFontLinks, faceReport, drawIcons, depthCounts,
+    linkedFaces, splitFontLinks, faceReport, drawIcons, tieScrollMotion, depthCounts,
     Guides, JOBS, MATERIALS, materialOf, imageryShare, SHADERS, dealShader, dealSecond, colourName, SEAMS, dealSeam, dealPlaces, offeredGrounds,genreOf, dealThemes, drawPlan, recentPicks, findTheme, findShape, settlePlan,
     COLOURWAYS, colourwaysFor, dealColourway, findColourway, recolourTokens, recolourPage, groundsOf, refreshGrounds, toneOf, PICTURE_TAGS, shortlistPictures, searchPictures,
     EDIT_MODE, MOTION_LEVELS, motionLevel, dealFace, dealtTheme, previewPage, themeStyles, pageStyles, pageHead, photoLibrary, usedPhotos, writeCredits, checkPage, SURFACES, findPicture, readPicture, writePicture, resetPicture, EMPTY_IMAGE, fillEmptyFrames, STOCK_PHOTOS, isStockPhoto,

@@ -141,6 +141,14 @@
   watcher.disconnect();
   check("a build goes from the waiting screen to the page itself", built);
   check("the list on the waiting screen is made again only when a line is added, not for every count: " + listMade + " times in this build", listMade > 0 && listMade <= 12);
+  // The stand-in's page gives its headings a timeline in one rule and loses it to the animation shorthand in the next.
+  const edit = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Edit");
+  if (edit) edit.click();
+  await until(() => document.getElementById("tab-page"));
+  if (document.getElementById("tab-page")) document.getElementById("tab-page").click();
+  await pause(300);
+  check("a page that cut its own scroll link is tied again when it is built, and the page's report says so",
+    /1 rule had lost its link to scrolling\. Opal tied it again\./.test(document.getElementById("panel").textContent));
   await pause(2500);
   document.querySelector(".brand").click();
   await until(onStart);
