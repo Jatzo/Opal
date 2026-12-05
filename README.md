@@ -22,10 +22,11 @@ does so in CSS alone. A page built the older way may carry one script, Opal's ow
 that follows the pointer. Where the description gives no fact, the page shows a marked blank
 that says what belongs there. It does not make one up.
 
-## Three sites it built
+## Four sites it built
 
-One page, three pages and five pages, for three made-up businesses. The pages are in
-[showcase](showcase). Each file stands alone and opens straight from the disk.
+One page, three pages and five pages, for three made-up businesses, and one page about Opal
+itself. The pages are in [showcase](showcase). Each file stands alone and opens straight from
+the disk.
 
 ### Tern, one page
 
@@ -62,26 +63,81 @@ reckoner, a class-size cost, a sketch of the way and a summer and winter switch 
 
 [Open the site](showcase/sedgewick-farm/index.html)
 
-### How these three were made
+### Opal, one page
 
-I did not build them inside the app. I ran Opal on my own machine with a stand-in for the app,
-`_test/bridge.html`. It writes each request Opal makes to a file and waits for an answer file.
-A model outside the app answered all 23 requests. Opal did the rest: its own requests, the
-cleaning, the checks, the joining of pages and the export.
+A page about Opal, built inside the app from one sentence: "Build a website for a website
+building tool called Opal". It is drawn as an editor. The word Opal sits in a selection box on
+a white artboard, under two crossing guides. Lower down, a scene stays pinned and plays five
+steps as you scroll: a blank layout takes its words, its colours and its typeface, narrows to
+a phone and goes live.
+
+One sentence left the model to decide what Opal is, and it described a builder that Opal is
+not. The page says "You arrange the page, and Opal makes it the site", and its last step
+publishes to an address. Opal does neither. You describe a site, Opal builds it, and you get
+a file. I left the words as built. What the description did not give, the page marks as a
+blank: who Opal is for, its plans and prices, its hosting.
+
+<img src="showcase/pictures/opal-1.jpg" alt="The Opal page's first screen: the word Opal in a selection box under two crossing guides" width="800">
+<img src="showcase/pictures/opal-2.jpg" alt="The pinned scene at its third step: a sample page takes its colours and its typeface" width="800">
+<img src="showcase/pictures/opal-3.jpg" alt="The same scene at its last step: the sample page narrowed to a phone and marked Live" width="800">
+
+[Open the page](showcase/opal/index.html)
+
+### How they were made
+
+I did not build the first three inside the app. I ran Opal on my own machine with a stand-in
+for the app, `_test/bridge.html`. It writes each request Opal makes to a file and waits for an
+answer file. A model outside the app answered all 23 requests. Opal did the rest: its own
+requests, the cleaning, the checks, the joining of pages and the export.
 
 - Research was off, so no real site was read.
 - The businesses are made up. The phone numbers are from the range Ofcom keeps for television
   drama, and the email addresses end in `.example`.
 - The photographs are from Opal's library. None is of the business it stands for.
-- Opal sent one page back to be written again: the commissions page for Hollin & Wray. That
-  page still carries the site's stylesheet twice, 37 KB of CSS where 20 KB would do.
-- On the Sedgewick map, at phone width, the label "Parking, 80 cars" runs into a roof. I left
-  it as built.
-- On the Sedgewick home page, at 768 wide, "September" runs 22 pixels past its column and
-  into "October" in the season chart. Opal's own check found it after the site was built. I
-  left it as built.
+- Opal sent one page back to be written again: the commissions page for Hollin & Wray.
 - The check that picks photographs passed one it should not have: hands marking cloth with
   tailor's chalk, for a furniture maker. The design left it out.
+
+The Opal page was built inside the app on 4 December 2026, and the model in the app wrote its
+four replies. That build had a scene that never played: the scroll fault under "What I found".
+I put the same four replies through Opal again on my machine, through the bridge. The requests
+were the same but for one sentence Opal has gained since, about parts placed out of the flow.
+The page in the showcase is that second build, so its scene plays. It carries no photograph,
+no phone number and no email address.
+
+After the builds I mended six faults: three by notes and three by hand.
+
+By notes, on the Opal page, in Opal's own editor. Five notes went as one request and came back
+as five rewrites. Opal checked them, showed each before and after, and applied them. I wrote
+the reply, and I knew the mend each part needed. So this shows that a note reaches its part
+and that Opal checks what comes back. It does not show that the model in the app would have
+found the same mends.
+
+- A badge and the link "See how it works" shared a place at two of the six window sizes Opal
+  measures. Opal's own check found it. The badge now sits lower, and the check finds nothing.
+- The steps that were not playing stood at 1.72 to 1 against the page. They now stand at 5.06
+  to 1, and the step that is playing at 13.73 to 1.
+- Three buttons had white words on magenta at 3.88 to 1. They now take the page's darker
+  magenta, at 4.81 to 1. That was the colour a button turned when pointed at, so pointing at
+  one no longer changes it.
+
+By hand, in the exported files. Those sites were no longer in an editor, and Opal cannot open
+a saved file.
+
+- Sedgewick home page: between 700 and about 930 wide, "September" ran past its column, and up
+  to 780 wide it ran into "October". Opal's own check found it. One added rule uses the short
+  month names from 700 to 979 wide.
+- Sedgewick map: at phone width the label "Parking, 80 cars" ran into a roof. One added rule
+  puts it under the car park at that width.
+- Hollin & Wray's commissions page carried the site's stylesheet twice, 37 KB of CSS where 20
+  KB would do. The copy is gone: 16,170 characters.
+
+I pictured the three files as committed and as edited, in one browser. Hollin's page is the
+same pixel for pixel at 1440 and 390 wide. The farm's home page is the same at 390, 1000 and
+1440, and the map at 700, 768 and 1440.
+
+Still there on the Opal page: the number beside the step that is playing is magenta at 3.06
+to 1. An animation sets its colour, and a note cannot reach an animation.
 
 ## Running it
 
@@ -170,7 +226,7 @@ attacks, with 0 out.
   1440 by 900, and were clear at four other sizes. Opal now draws each page at six window
   sizes and lists the parts that sit on top of each other in the page's report, each with a
   button that selects the part. It tells and changes nothing. Run over 18 built pages on my
-  disk, it found that badge and the "September" above, and nothing else.
+  disk, it found that badge and the "September" above, and nothing else. Both are mended now.
 - 28 files in `stock/` are in neither the credits list nor the library. They are not used and
   should not be published.
 
@@ -180,7 +236,8 @@ attacks, with 0 out.
   lines of data) and the self-test (2,090 lines).
 - 94 MB of photographs. A clone is slow because of them.
 - About 10 minutes of waiting for one page, and 20 for five.
-- Nine showcase pages took 23 requests.
+- Ten showcase pages took 28 requests: 23 for the first three sites, 4 for the Opal page and 1
+  for its notes.
 - No build step, so the browser gets the scripts as they are written, comments and all.
 
 ## What I would not trust
@@ -200,8 +257,9 @@ attacks, with 0 out.
 - The dry runs and the screen check use a stand-in for the model. They show that each choice
   reaches the request and that the screens hold together. They do not show that a build is
   good.
-- The three showcase sites were answered outside the app. A build inside it uses the same
-  requests and may come out differently.
+- Three of the four showcase sites were answered outside the app. A build inside it uses the
+  same requests and may come out differently. The fourth was built inside it, then built again
+  outside it so that it could be mended.
 - Saved sites live in the app's private store, not in this folder. Export anything you want to
   keep.
 - A built page is honest about what it does not know, so it ships with marked blanks. Someone
@@ -225,7 +283,7 @@ attacks, with 0 out.
 | `demo.js` | The example site shown outside the app |
 | `selftest.js` | The self-test |
 | `_test/` | The checks, the dry runs and the bridge |
-| `showcase/` | The three sites above |
+| `showcase/` | The four sites above |
 
 ## Licences
 
