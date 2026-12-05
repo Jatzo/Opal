@@ -1287,6 +1287,100 @@
     ];
   }
 
+  // ---------------------------------------------------------------- parts that sit on top of each other
+
+  // What measuring a version found, against the version's id: the word "measuring" while it is being measured, then
+  // the answer. Nothing is saved with the site: every kept change is a new version, and an old answer would be wrong for it.
+  const overlapAnswers = new Map();
+  let overlapRunning = false;
+  let overlapWaiting = null;
+
+  /**
+   * Measures the version on show for parts that sit on top of each other, once for each version.
+   * One page is measured at a time. A version asked for while another is being measured waits, and only the latest
+   * asked for is kept waiting, since an older one is no longer on show. `tell` is for a site just built or opened:
+   * the status line then says what was found, because the owner is not looking at the Page panel.
+   */
+  function lookForOverlaps(tell) {
+    const site = state.site;
+    if (!site || state.mode !== "site" || overlapAnswers.has(site.head)) return;
+    const asked = { site, versionId: site.head, tell: Boolean(tell) };
+    overlapAnswers.set(asked.versionId, "measuring");
+    if (!overlapRunning) { measureVersion(asked); return; }
+    if (overlapWaiting) overlapAnswers.delete(overlapWaiting.versionId);
+    overlapWaiting = asked;
+  }
+
+  async function measureVersion(asked) {
+    overlapRunning = true;
+    // A version that cannot be read is answered as not checked, so the panel says so and does not ask again.
+    let answer = { checked: false, late: false, found: [] };
+    try {
+      const html = await versionHtml(asked.site, asked.versionId);
+      if (html !== null) answer = await Core.measureOverlaps(html);
+    } catch (error) {
+      // The answer stays as not checked.
+    }
+    overlapAnswers.set(asked.versionId, answer);
+    // Only the answers of late are worth keeping. An older version is measured again if it is ever shown again.
+    if (overlapAnswers.size > 40) overlapAnswers.delete(overlapAnswers.keys().next().value);
+    overlapRunning = false;
+    // The owner may have moved on while the page was measured. An answer for a version no longer on show is kept and not told.
+    if (state.site && state.site.head === asked.versionId && state.mode === "site") {
+      // Only these lines are drawn again. Drawing the whole panel would take the cursor out of a field being typed in.
+      const lines = byId("overlap-lines");
+      if (lines) lines.replaceChildren(...overlapRows());
+      const count = answer.found.length;
+      // A line that warns of something else, such as a page cut short, is left standing.
+      if (asked.tell && count && !byId("status").classList.contains("is-alert")) {
+        say(count === 1 ? "1 part sits on top of another. See Page." : count + " parts sit on top of others. See Page.", true);
+      }
+    }
+    const next = overlapWaiting;
+    overlapWaiting = null;
+    if (next) measureVersion(next);
+  }
+
+  /** One finding as a sentence: what sits on what, and the window sizes it happens at. */
+  function overlapLine(finding) {
+    const quoted = (words) => '"' + words + '"';
+    const sizes = finding.sizes.map(([width, height]) => width + " by " + height);
+    const at = " at " + (sizes.length < 2 ? sizes.join("") : sizes.slice(0, -1).join(", ") + " and " + sizes[sizes.length - 1]) + ".";
+    const over = finding.overPicture ? "a photograph" : finding.overWords ? quoted(finding.overWords) : "a part with no words of its own";
+    const under = finding.underWords ? quoted(finding.underWords) : "a control with no words of its own";
+    const capital = (text) => text[0].toUpperCase() + text.slice(1);
+    // The measuring cannot tell which run of words ran into which, so both are named and neither is blamed.
+    if (finding.kind === "words" || finding.kind === "meet") return capital(over) + " and " + under + " sit on top of each other" + at;
+    if (finding.kind === "hidden") return capital(under) + " is hidden under " + over + at;
+    return capital(over) + " sits on top of " + under + at;
+  }
+
+  /** Selects a part and brings it into view, for a finding's button. */
+  function showPart(id) {
+    select(id);
+    const part = selectedPart();
+    if (part) part.scrollIntoView({ behavior: asksForLessMotion() ? "auto" : "smooth", block: "center" });
+  }
+
+  /** The lines the Page panel shows about parts that sit on top of each other, for the version on show. */
+  function overlapRows() {
+    if (!state.site) return [];
+    lookForOverlaps(false);
+    const answer = overlapAnswers.get(state.site.head);
+    if (!answer) return [];
+    const warn = (text) => make("p", { class: "hint is-alert", text });
+    if (answer === "measuring") return [make("p", { class: "hint", text: "Measuring the page at " + Core.MEASURE_SIZES.length + " sizes." })];
+    if (!answer.checked) return [warn("The page could not be drawn to measure it, so parts that sit on top of each other were not looked for.")];
+    const rows = answer.found.slice(0, 5).map((finding) => {
+      const id = finding.over || finding.under;
+      return make("p", { class: "hint is-alert" }, make("span", { text: overlapLine(finding) + " " }), id ? button("Show it", { small: true, onclick: () => showPart(id) }) : null);
+    });
+    if (answer.found.length > 5) rows.push(warn("And " + (answer.found.length - 5) + " more."));
+    if (answer.found.length) rows.push(make("p", { class: "hint", text: "The editor shows the page at one width and at its full height, so a part can look clear here and still collide in a window of that size." }));
+    if (answer.late) rows.push(warn("A typeface had not arrived when the page was measured. Words were measured in a stand-in face and may be wider or narrower than they will be."));
+    return rows;
+  }
+
   /**
    * How much is on the page, and what the owner should know about its faces and icons. The figures are for the
    * owner to judge a build's depth by. They are shown here and go into no request.
@@ -1310,6 +1404,11 @@
     if (tied > 0) rows.push(make("p", { class: "hint", text: plural(tied, "rule") + " had lost " + (tied === 1 ? "its" : "their") + " link to scrolling. Opal tied " + (tied === 1 ? "it" : "them") + " again." }));
     if (loose > 0) rows.push(warn(plural(loose, "rule") + (loose === 1 ? " looks" : " look") + " set to follow scrolling but could not be tied safely, so " + (loose === 1 ? "it" : "they") + " may not move."));
     if (scroll.checked === false) rows.push(warn("Scroll links were not checked: this browser does not read them."));
+    // The lines about parts on top of each other sit in a holder of their own, so they can be drawn again when the
+    // measuring ends. The holder takes no place in the layout: its lines stand among the others.
+    const overlaps = make("div", { id: "overlap-lines" }, overlapRows());
+    overlaps.style.display = "contents";
+    rows.push(overlaps);
     return group("page-depth", "What is on the page", "Layers", rows);
   }
 
@@ -2877,6 +2976,7 @@
     rememberLastSite(site.id);
     queueWrite(async () => (await storeReady).saveVersion(site.id, versionId, clean), true);
     saveSoon();
+    lookForOverlaps(true);
   }
 
   async function openExample() {
@@ -2914,6 +3014,7 @@
     renderAll();
     rememberLastSite(site.id);
     say(fellBack ? "The latest version of " + site.name + " was never saved, so an earlier one is shown." : "Opened " + site.name + (site.title ? ", " + site.title : "") + ".", fellBack);
+    lookForOverlaps(true);
   }
 
   async function goHome() {
@@ -3583,7 +3684,7 @@
   // ---------------------------------------------------------------- the first screen
 
   // The results of the checks kept in _test, and the day they were measured. They are changed here after a run.
-  const MEASURED = { on: "5 December 2026", checks: 393, hostilePages: 61, hostileOut: 0, attacks: 94068, attacksOut: 0 };
+  const MEASURED = { on: "5 December 2026", checks: 422, hostilePages: 61, hostileOut: 0, attacks: 94068, attacksOut: 0 };
   // A few words for each example line, in the same order.
   const EXAMPLE_NAMES = ["a bookbinder in Leeds", "a sailing club's tide planner", "a four-person testing firm"];
 

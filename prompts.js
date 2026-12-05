@@ -1098,6 +1098,7 @@ Things to work with no script:
 - A marked blank is written <span data-blank>what belongs there</span>, and the stylesheet shows it as waiting to be filled.
 - A <form> has no action. It says, in words on the page, that it is not connected yet.
 - The page works from 390 to 1440 pixels wide.
+- A part placed with position: absolute or fixed keeps clear of every word and every control at each of those widths and at any height of window. Where it cannot, it is put in the flow of the page or hidden at that size. Words in a row of columns fit their column at every width.
 - ` + WRITING + `
 - Where the page uses a listed photograph, a line of credits is added after it is built, as <p class="photo-credits"> at the end of the last <footer>. Give that class a quiet style.
 - The page is written in full in this reply: every part the design describes is in the body. Nothing is left for later, and no comment stands in for a part.

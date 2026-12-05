@@ -3453,6 +3453,255 @@
     return { checked: true, tied: added.length, loose };
   }
 
+  // The window sizes a built page is measured at: a phone, a tablet upright and on its side, two laptops and a desktop.
+  // Each has a height as well as a width, because a part placed by the height of the window lands in a different place at each.
+  const MEASURE_SIZES = [[390, 844], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]];
+  // The rules the measuring frame adds to its copy of a page. The page is held still whatever it is, every part
+  // answers the pointer so that the browser can be asked which of two parts is on top, and no scrollbar narrows the window.
+  const MEASURE_MOST_LINES = 5000;
+  const MEASURE_RULES = "*,*::before,*::after{animation:none!important;transition:none!important;pointer-events:auto!important}html{scrollbar-width:none!important}";
+
+  /**
+   * The parts of a laid-out page that sit on top of each other at the size it is drawn at.
+   * Four kinds are found. "box": a solid part placed out of the flow, such as a badge, is on top of part of some
+   * words or a control. "hidden": it is on top of the whole of them. "meet": the words are written over a solid
+   * part of about their own size. "words": two runs of words share a place.
+   * A drawing, a gradient, a faint or blurred part and a part behind the page are mostly see-through, and their boxes
+   * say little about where their ink is, so they are not measured. Nothing on the page is changed.
+   * Gives null where the page is not laid out or the browser cannot be asked.
+   */
+  function findOverlaps(doc) {
+    const win = doc && doc.defaultView;
+    if (!win || !doc.body || typeof doc.body.checkVisibility !== "function" || typeof doc.elementsFromPoint !== "function") return null;
+    const styles = new Map();
+    const style = (element) => { if (!styles.has(element)) styles.set(element, win.getComputedStyle(element)); return styles.get(element); };
+    const visible = (element) => element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+    const area = (box) => Math.max(0, box.right - box.left) * Math.max(0, box.bottom - box.top);
+    const across = (first, second) => Math.max(0, Math.min(first.right, second.right) - Math.max(first.left, second.left));
+    const down = (first, second) => Math.max(0, Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top));
+    // How much of a colour hides what is under it, from 0 to 1, in either spelling a browser gives a colour back in.
+    const alpha = (colour) => {
+      const slash = /\/\s*([\d.]+)(%?)\s*\)$/.exec(colour);
+      if (slash) return Number(slash[1]) / (slash[2] ? 100 : 1);
+      const parts = /^rgba\((.+)\)$/.exec(colour);
+      return parts ? Number(parts[1].split(",")[3]) : colour === "transparent" ? 0 : 1;
+    };
+    const clips = (given) => given.overflowX !== "visible" || given.overflowY !== "visible" || given.clip !== "auto" || given.clipPath !== "none";
+    const holdsFixed = (given) => given.transform !== "none" || given.filter !== "none" || given.perspective !== "none" || /paint|layout|strict|content/.test(given.contain);
+    // What a visitor can see of a box, in the page's own measure. A placed part is cut only by the ancestors its
+    // place is measured from, so a clipping wrapper that sits between it and that ancestor does not cut it.
+    const seen = (rect, element, cutsItself) => {
+      let box = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+      const cut = (edge) => { box = { left: Math.max(box.left, edge.left), top: Math.max(box.top, edge.top), right: Math.min(box.right, edge.right), bottom: Math.min(box.bottom, edge.bottom) }; };
+      if (cutsItself && clips(style(element))) cut(element.getBoundingClientRect());
+      for (let subject = element; ;) {
+        const place = style(subject).position;
+        let up = subject.parentElement;
+        if (place === "fixed") while (up && up !== doc.body && !holdsFixed(style(up))) up = up.parentElement;
+        else if (place === "absolute") while (up && up !== doc.body && style(up).position === "static" && !holdsFixed(style(up))) up = up.parentElement;
+        if (!up || up === doc.body || up === doc.documentElement) break;
+        if (clips(style(up))) cut(up.getBoundingClientRect());
+        subject = up;
+      }
+      if (box.right - box.left < 2 || box.bottom - box.top < 2) return null;
+      return { left: box.left, top: box.top + win.scrollY, right: box.right, bottom: box.bottom + win.scrollY };
+    };
+    // How a part sits in the picture: whether it shows through, is behind the page, or is inside a placed part.
+    const sits = new Map();
+    const sitting = (element) => {
+      if (sits.has(element)) return sits.get(element);
+      let opacity = 1, blurred = false, behind = false, placed = false;
+      for (let up = element; up && up !== doc.documentElement; up = up.parentElement) {
+        const given = style(up);
+        opacity *= parseFloat(given.opacity);
+        if (/blur\(/.test(given.filter)) blurred = true;
+        if (parseInt(given.zIndex, 10) < 0) behind = true;
+        if (given.position === "absolute" || given.position === "fixed") placed = true;
+      }
+      const answer = { clear: opacity < 0.5 || blurred, behind, placed };
+      sits.set(element, answer);
+      return answer;
+    };
+
+    // Words: each line of each run of text. The ink of a line sits in the middle of its box, so the top and bottom
+    // sevenths are left off, and a mark that only touches the edge of a line is not a collision.
+    const items = [];
+    const walker = doc.createTreeWalker(doc.body, 4);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const owner = node.parentElement;
+      if (!node.nodeValue.trim() || !owner || ["STYLE", "SCRIPT", "TITLE", "OPTION"].includes(owner.tagName.toUpperCase()) || !visible(owner)) continue;
+      if (sitting(owner).clear || alpha(style(owner).color) < 0.5) continue;
+      const range = doc.createRange();
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        const box = rect.width > 2 && rect.height > 2 ? seen(rect, owner, true) : null;
+        if (!box) continue;
+        const trim = (box.bottom - box.top) * 0.15;
+        items.push({ box: { ...box, top: box.top + trim, bottom: box.bottom - trim }, line: box.bottom - box.top, owner, node, control: false });
+      }
+    }
+    // Controls: what a visitor presses or types in, at the full box.
+    for (const element of doc.body.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea")) {
+      if (!visible(element) || sitting(element).clear) continue;
+      const rect = element.getBoundingClientRect();
+      const box = rect.width > 2 && rect.height > 2 ? seen(rect, element, false) : null;
+      if (box) items.push({ box, line: 0, owner: element, node: null, control: true });
+    }
+    // Placed boxes: taken out of the flow, and solid enough to hide what they land on. A photograph counts when
+    // it or a wrapper round it is placed, at its own box.
+    const solid = (element) => {
+      const given = style(element);
+      const made = (pseudo) => /^(?:"[^"]+"|counter)/.test(win.getComputedStyle(element, pseudo).content);
+      const worded = made("::before") || made("::after") || [...element.childNodes].some((node) => node.nodeType === 3 && node.nodeValue.trim());
+      return alpha(given.backgroundColor) >= 0.5 || /url\(/.test(given.backgroundImage) || (worded && alpha(given.color) >= 0.5);
+    };
+    const boxes = [];
+    for (const element of doc.body.querySelectorAll("*")) {
+      const picture = ["IMG", "CANVAS", "VIDEO"].includes(element.tagName.toUpperCase());
+      const sit = sitting(element);
+      if (!sit.placed || sit.clear || sit.behind) continue;
+      if (!picture && !(["absolute", "fixed"].includes(style(element).position) && solid(element))) continue;
+      if (!visible(element)) continue;
+      const rect = element.getBoundingClientRect();
+      if (Math.min(rect.width, rect.height) < 4) continue;
+      const box = seen(rect, element, false);
+      if (box) boxes.push({ box, owner: element });
+    }
+
+    // How two parts lie at the middle of the place they share: which is painted on top, and whether something solid
+    // lies between them. A card in front of a plate hides the plate from the words written on the card, so the
+    // plate and those words never meet, whatever their boxes say.
+    const opaque = (element) => {
+      const given = style(element);
+      return alpha(given.backgroundColor) >= 0.5 || given.backgroundImage !== "none" || ["IMG", "CANVAS", "VIDEO"].includes(element.tagName.toUpperCase());
+    };
+    const lie = (first, second, one, other) => {
+      const x = (Math.max(one.left, other.left) + Math.min(one.right, other.right)) / 2;
+      const y = (Math.max(one.top, other.top) + Math.min(one.bottom, other.bottom)) / 2;
+      win.scrollTo({ top: Math.max(0, y - win.innerHeight / 2), behavior: "instant" });
+      const stack = doc.elementsFromPoint(x, y - win.scrollY);
+      win.scrollTo({ top: 0, behavior: "instant" });
+      const inFirst = (element) => element === first || first.contains(element);
+      const firstAt = stack.findIndex(inFirst);
+      const inSecond = (element) => (element === second || second.contains(element)) && !inFirst(element);
+      const secondAt = stack.findIndex(inSecond);
+      // Where the browser cannot place one of them, the first is taken to be on top, so the pair is still told.
+      if (firstAt < 0 || secondAt < 0) return { firstOnTop: secondAt < 0 || firstAt >= 0, between: false };
+      return { firstOnTop: firstAt < secondAt, between: stack.slice(Math.min(firstAt, secondAt) + 1, Math.max(firstAt, secondAt)).some((element) => !inFirst(element) && !inSecond(element) && opaque(element)) };
+    };
+    const words = (node) => node.textContent.trim().replace(/\s+/g, " ");
+    const short = (text) => (text.length > 28 ? text.slice(0, 27).trimEnd() + "…" : text);
+    const numbered = (element) => {
+      let part = element;
+      while (part && part !== doc.body && !part.hasAttribute("data-sn")) part = part.parentElement;
+      return part && part !== doc.body ? part.getAttribute("data-sn") : "";
+    };
+    // The part a run of words is told by: the control it is in, or the whole run where the words sit in an inline
+    // part of it, so that the half of a word that ran over is named by the word.
+    const toldBy = (item) => {
+      const control = item.owner.closest("a[href], button");
+      let part = control || item.owner;
+      if (!control) while (part.parentElement && part !== doc.body && style(part).display.startsWith("inline")) part = part.parentElement;
+      const whole = words(part);
+      return { id: numbered(part), words: short(whole.length <= 60 || !item.node ? whole : words(item.node)) };
+    };
+    // One collision is told once. A badge with words of its own that lands on other words is both a box on words
+    // and words on words, and the pair is kept under whichever kind found it first.
+    const found = [];
+    const once = new Set();
+    const note = (kind, over, under) => {
+      const first = over.id || over.words, second = under.id || under.words;
+      if (once.has(first + "|" + second) || once.has(second + "|" + first) || (over.id && over.id === under.id)) return;
+      once.add(first + "|" + second);
+      found.push({ kind, over: over.id, under: under.id, overWords: over.words, underWords: under.words, ...(over.picture ? { overPicture: true } : {}) });
+    };
+    for (const box of boxes) for (const item of items) {
+      const both = across(box.box, item.box) * down(box.box, item.box);
+      if (both < 16) continue;
+      // A box's own words are written on it. A box placed inside a control is part of that control.
+      if (box.owner === item.owner || box.owner.contains(item.owner) || (item.control && item.owner.contains(box.owner))) continue;
+      const much = both >= 0.2 * Math.min(area(box.box), area(item.box));
+      // A box over the end of a long line covers little of the line and still hides words.
+      const along = !item.control && across(box.box, item.box) >= 0.6 * item.line && down(box.box, item.box) >= 0.5 * (item.box.bottom - item.box.top);
+      if (!much && !along) continue;
+      const lying = lie(box.owner, item.owner, box.box, item.box);
+      if (lying.between) continue;
+      // Words written on a part much taller than their line stand on a ground, such as a panel or a photograph, and
+      // may run over its edge. Words written over a part of their own size, such as a badge, collide with it.
+      const height = item.line || item.box.bottom - item.box.top;
+      if (!lying.firstOnTop && Math.min(box.box.right - box.box.left, box.box.bottom - box.box.top) >= 2 * height) continue;
+      const whole = both >= 0.98 * area(item.box) && area(box.box) >= 3 * area(item.box);
+      const over = { id: numbered(box.owner), words: short(words(box.owner)), picture: box.owner.tagName.toUpperCase() === "IMG" };
+      note(!lying.firstOnTop ? "meet" : whole ? "hidden" : "box", over, toldBy(item));
+    }
+    const lines = items.filter((item) => !item.control);
+    // Every line is tried against every other. Past this many the page is too large to measure without holding up
+    // the tool, and it is answered as not measured.
+    if (lines.length > MEASURE_MOST_LINES) return null;
+    for (let first = 0; first < lines.length; first += 1) for (let second = first + 1; second < lines.length; second += 1) {
+      const one = lines[first], other = lines[second];
+      const both = across(one.box, other.box) * down(one.box, other.box);
+      if (both < 16 || both < 0.3 * Math.min(area(one.box), area(other.box))) continue;
+      if (one.owner === other.owner || one.owner.contains(other.owner) || other.owner.contains(one.owner)) continue;
+      // Words under a card that hides them do not meet the words on the card.
+      if (lie(one.owner, other.owner, one.box, other.box).between) continue;
+      note("words", toldBy(one), toldBy(other));
+    }
+    return found;
+  }
+
+  /**
+   * Draws a page in a frame of its own at each window size in turn, and gives the parts that sit on top of each
+   * other at any of them, each with the sizes it was found at.
+   * The frame has the same sandbox as every frame a site is shown in, so nothing in the page can run. It is out of
+   * sight and out of reach, and it is taken away again however the measuring ends.
+   * `checked` is false when the page could not be drawn or measured inside the time allowed: a check that did
+   * not run says so. `late` is true when a typeface had not arrived, so words were measured in a stand-in face.
+   */
+  async function measureOverlaps(html, sizes = MEASURE_SIZES, limit = 8000) {
+    const unchecked = { checked: false, late: false, found: [] };
+    if (typeof document === "undefined" || !document.body || typeof html !== "string" || !html.trim() || !sizes.length) return unchecked;
+    const wait = (milliseconds) => new Promise((later) => setTimeout(later, milliseconds));
+    const started = Date.now();
+    const frame = document.createElement("iframe");
+    for (const [name, value] of [["sandbox", "allow-same-origin"], ["tabindex", "-1"], ["aria-hidden", "true"], ["title", ""]]) frame.setAttribute(name, value);
+    frame.style.cssText = "position:fixed;left:0;top:0;border:0;opacity:0;pointer-events:none;width:" + sizes[0][0] + "px;height:" + sizes[0][1] + "px";
+    try {
+      const loaded = new Promise((ready) => frame.addEventListener("load", () => ready(true), { once: true }));
+      frame.srcdoc = html;
+      document.body.append(frame);
+      if (!(await Promise.race([loaded, wait(limit).then(() => false)]))) return unchecked;
+      const doc = frame.contentDocument;
+      if (!doc || !doc.head || !doc.body) return unchecked;
+      const rules = doc.createElement("style");
+      rules.textContent = MEASURE_RULES;
+      doc.head.append(rules);
+      let late = false;
+      const joined = new Map();
+      for (const [width, height] of sizes) {
+        frame.style.width = width + "px";
+        frame.style.height = height + "px";
+        // A typeface can be asked for first at this size. Laying the page out asks for it, and then it is waited for.
+        // Once one has failed to arrive it is not waited for again, or a slow face would use up all the time allowed.
+        void doc.documentElement.offsetHeight;
+        if (!late && doc.fonts && !(await Promise.race([doc.fonts.ready.then(() => true), wait(2500).then(() => false)]))) late = true;
+        if (Date.now() - started > limit) return unchecked;
+        const found = findOverlaps(doc);
+        if (!found) return unchecked;
+        for (const finding of found) {
+          const key = finding.kind + "|" + (finding.over || finding.overWords) + "|" + (finding.under || finding.underWords);
+          if (!joined.has(key)) joined.set(key, { ...finding, sizes: [] });
+          joined.get(key).sizes.push([width, height]);
+        }
+      }
+      return { checked: true, late, found: [...joined.values()] };
+    } catch (error) {
+      return unchecked;
+    } finally {
+      frame.remove();
+    }
+  }
+
   /** The stylesheet every built page starts with: the theme's rules or the kit's, then the motion kit. */
   function pageStyles(theme, plan) {
     const kit = kitOf(plan);
@@ -4478,7 +4727,7 @@
     PAGE_LIMITS, GROUNDS, hasVisualPlace, placeVisual, balanced, buildDigest,
     SCALES, dealScale, DETAILS, GLOWS, dealDetail, ICON_NAMES, iconImage, writeIcons, HERO_FORMS, heroForm, heroIsBuilt, subjectSheet, ownAccent, shouldAsk, withAnswers, FRAMES, frameOf, chooseFrame, stampFrame,
     kitOf, settleKitPlan, kitBody, freeOf, settleFreePlan, arrangementFor, showpieceFor, tellsOf, tellCounts, takeOutTells, tieToPalette, plainColour, picturesNamed, readSight, settleSight, sightOf, SIGHT_SHEET, SIGHT_MOST, leanerEffort, unfinishedPage, upToBody, headOf, pageCount, buildMinutes, buildSummary, noteWork, coloursNamed, settlePages, sharedParts, joinSiteStyles, unfinishedLaterPage, zipStore, siteEntries, holdForEditing, resultLinks, sameSite, shownAddress, settleSearches, settlePicks, settleResearch,
-    linkedFaces, splitFontLinks, faceReport, drawIcons, tieScrollMotion, depthCounts,
+    linkedFaces, splitFontLinks, faceReport, drawIcons, tieScrollMotion, findOverlaps, measureOverlaps, MEASURE_SIZES, depthCounts,
     Guides, JOBS, MATERIALS, materialOf, imageryShare, SHADERS, dealShader, dealSecond, colourName, SEAMS, dealSeam, dealPlaces, offeredGrounds,genreOf, dealThemes, drawPlan, recentPicks, findTheme, findShape, settlePlan,
     COLOURWAYS, colourwaysFor, dealColourway, findColourway, recolourTokens, recolourPage, groundsOf, refreshGrounds, toneOf, PICTURE_TAGS, shortlistPictures, searchPictures,
     EDIT_MODE, MOTION_LEVELS, motionLevel, dealFace, dealtTheme, previewPage, themeStyles, pageStyles, pageHead, photoLibrary, usedPhotos, writeCredits, checkPage, SURFACES, findPicture, readPicture, writePicture, resetPicture, EMPTY_IMAGE, fillEmptyFrames, STOCK_PHOTOS, isStockPhoto,

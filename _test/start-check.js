@@ -149,6 +149,16 @@
   await pause(300);
   check("a page that cut its own scroll link is tied again when it is built, and the page's report says so",
     /1 rule had lost its link to scrolling\. Opal tied it again\./.test(document.getElementById("panel").textContent));
+  // The stand-in's page places a tag on its link. The page is measured once it is built, and the report says what was found.
+  const panelWords = () => document.getElementById("panel").textContent;
+  await until(() => /sits on top of/.test(panelWords()), 40);
+  const lineSeen = /"Free" sits on top of "See today's crossings" at \d+ by \d+/.test(panelWords());
+  const show = [...document.querySelectorAll("#panel button")].find((button) => button.textContent.trim() === "Show it");
+  if (show) show.click();
+  await pause(300);
+  const chosen = document.querySelector("#crumbs [aria-current='true']");
+  check("a page with a part placed on a link is measured when it is built, the report names both parts, and its button selects the part",
+    lineSeen && Boolean(show) && Boolean(chosen) && chosen.textContent === "span.tag");
   await pause(2500);
   document.querySelector(".brand").click();
   await until(onStart);

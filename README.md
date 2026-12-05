@@ -77,6 +77,9 @@ cleaning, the checks, the joining of pages and the export.
   page still carries the site's stylesheet twice, 37 KB of CSS where 20 KB would do.
 - On the Sedgewick map, at phone width, the label "Parking, 80 cars" runs into a roof. I left
   it as built.
+- On the Sedgewick home page, at 768 wide, "September" runs 22 pixels past its column and
+  into "October" in the season chart. Opal's own check found it after the site was built. I
+  left it as built.
 - The check that picks photographs passed one it should not have: hands marking cloth with
   tailor's chalk, for a furniture maker. The design left it out.
 
@@ -131,8 +134,8 @@ Serve the folder as above, then open each address. These are the results on 5 De
 
 | Check | Address | Result |
 |---|---|---|
-| Self-tests | `/index.html?selftest` | 393 passed, 0 failed |
-| First, waiting and direction screens | `/_test/free-dry.html?startcheck` | 31 passed, 0 failed |
+| Self-tests | `/index.html?selftest` | 422 passed, 0 failed |
+| First, waiting and direction screens | `/_test/free-dry.html?startcheck` | 32 passed, 0 failed |
 | Hostile pages | `/_test/security-probe.html` | 61 pages. 0 got a request out. No script ran |
 | Hostile stylesheets | `/_test/css-judge.html` | 94,068 attacks tried. 0 got out |
 | A first screen, playing and still | `/_test/still-first.html` | The same when still. Needs a computer set to reduce motion |
@@ -162,13 +165,19 @@ attacks, with 0 out.
   built in the app did this in 15 rules, and its main scene never played. Opal now ties such
   rules again when a page is built, and says so in the page's report. Where it cannot be
   sure, it leaves the rule and says that too.
+- A page can put one part on top of another, and only at some window sizes. On one page
+  built in the app, a small badge and a link shared a place at 1024 by 768, 1280 by 800 and
+  1440 by 900, and were clear at four other sizes. Opal now draws each page at six window
+  sizes and lists the parts that sit on top of each other in the page's report, each with a
+  button that selects the part. It tells and changes nothing. Run over 18 built pages on my
+  disk, it found that badge and the "September" above, and nothing else.
 - 28 files in `stock/` are in neither the credits list nor the library. They are not used and
   should not be published.
 
 ## What it cost
 
-- About 15,600 lines of JavaScript in ten scripts. That leaves out the photograph list (10,537
-  lines of data) and the self-test (2,013 lines).
+- About 15,900 lines of JavaScript in ten scripts. That leaves out the photograph list (10,537
+  lines of data) and the self-test (2,090 lines).
 - 94 MB of photographs. A clone is slow because of them.
 - About 10 minutes of waiting for one page, and 20 for five.
 - Nine showcase pages took 23 requests.
@@ -179,6 +188,11 @@ attacks, with 0 out.
 - It is tried in one browser family only: Chrome and Edge. Motion tied to scrolling needs
   `animation-timeline`, and a browser without it shows the same page held still.
 - A long page can run out of time and need a second go.
+- The check for parts on top of each other sees solid parts placed out of the flow, and words.
+  It does not see a drawing or a gradient over words, a part moved by `transform`, or anything
+  half-way through an animation. It measures six window sizes and misses a collision at a
+  seventh. A design that sets a heading half over a small block on purpose is reported. The
+  19 pages I tuned it on all came from this tool.
 - The photographs come from a library of 384. A business with its own look needs its own
   pictures.
 - The hostile pages and stylesheets are attacks I thought of. Nobody outside has tried to

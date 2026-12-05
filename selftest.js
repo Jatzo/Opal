@@ -2001,6 +2001,83 @@ window.SiteNotesSelfTest = async function () {
       unreadFound.checked === false && unreadFound.tied === 0 && ownCss(unread) === unreadBefore && Core.tieScrollMotion(scenePage(".a{color:red}"), false).checked === true);
     }
 
+    // Parts that sit on top of each other. Each page is drawn in a frame of its own, as the tool draws one, with sizes
+    // in pixels and overlaps and gaps wide enough not to turn on which face the machine has.
+    {
+    const laid = (body) => "<!doctype html><html><head><title>x</title><style>body{margin:0;font:20px/1.2 Arial,sans-serif}h1{font-size:40px;line-height:1;margin:0}</style></head><body>" + body + "</body></html>";
+    const measured = (body, sizes) => Core.measureOverlaps(laid(body), sizes || [[800, 600]]);
+    const kinds = async (body) => (await measured(body)).found.map((finding) => finding.kind).join(",");
+    const held = (inside) => '<div style="position:relative;margin:40px">' + inside + "</div>";
+    const badge = (more) => '<span data-sn="e3" style="position:absolute;left:0;top:-4px;width:40px;height:20px;background:#000;' + (more || "") + '"></span>';
+    const link = '<a href="#x" data-sn="e2">See how it works</a>';
+    const heading = "<h1>A long heading set here</h1>";
+    const block = '<div style="position:absolute;left:-10px;top:-10px;width:300px;height:120px;background:#234"></div>';
+    const photo = '<img width="200" height="40" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">';
+
+    const onLink = (await measured(held(link + badge()))).found;
+    check("a solid placed box over part of a link is found", onLink.length === 1 && onLink[0].kind === "box");
+    check("a badge placed inside its own link, over the link's words, is found",
+      await kinds(held('<a href="#x" style="position:relative;display:inline-block">See how it works ' + badge() + "</a>")) === "box");
+    const onHeading = (await measured(held(heading + '<div style="position:absolute;left:100px;top:0">' + photo + "</div>"))).found;
+    check("a photograph inside a placed wrapper, over a heading, is found", onHeading.length === 1 && onHeading[0].kind === "box" && onHeading[0].overPicture === true);
+    check("a placed box inside a clipping wrapper that does not clip it is found",
+      await kinds(held(link + '<div style="overflow:hidden;height:10px">' + badge() + "</div>")) === "box");
+    check("a placed box that is clipped away is not found",
+      await kinds(held(link) + '<div style="position:relative;overflow:hidden;height:10px;margin:-60px 40px 0">' + badge("top:-30px") + "</div>") === "");
+    check("a block across part of a long line is found, though it covers under a fifth of the line",
+      await kinds(held('<p style="margin:0;white-space:nowrap">One long line of words that runs most of the way across this page</p>' +
+        '<div style="position:absolute;left:200px;top:-100px;width:80px;height:300px;background:#234"></div>')) === "box");
+    const ranOver = (await measured('<div style="display:grid;grid-template-columns:80px 80px;margin:40px"><span style="white-space:nowrap"><b>September</b> and more</span><span>October</span></div>')).found;
+    check("words that run into the next words are found, and the run is named whole",
+      ranOver.length === 1 && ranOver[0].kind === "words" && ranOver[0].overWords === "September and more" && ranOver[0].underWords === "October");
+    check("a solid block wholly over a button is found as hiding it", await kinds(held('<button type="button">Book</button>' + block)) === "hidden");
+    check("a solid block behind a button that is on top is not found", await kinds(held(block + '<button type="button" style="position:relative">Book</button>')) === "");
+    check("a solid block behind the whole of a heading that is on top is not found", await kinds(held(block + '<h1 style="position:relative">Heading</h1>')) === "");
+    check("words inside the placed box itself are not found",
+      await kinds('<div style="position:absolute;left:40px;top:40px;padding:10px;background:#234;color:#fff">Words in the box <a href="#x">and a link</a></div>') === "");
+    check("a blurred, faint glow over words is not found",
+      await kinds(held(heading + '<div style="position:absolute;left:60px;top:-10px;width:200px;height:60px;background:#f0a;filter:blur(60px);opacity:.35"></div>')) === "");
+    check("a faded numeral behind a heading is not found",
+      await kinds(held('<span style="position:absolute;left:0;top:-20px;font-size:90px;color:rgba(0,0,0,.06)">01</span><h1 style="position:relative">A long heading set here</h1>')) === "");
+    check("a bar behind the page under half a heading is not found",
+      await kinds('<div style="position:relative;z-index:0;margin:40px">' + heading + '<div style="position:absolute;z-index:-1;left:0;top:20px;width:200px;height:24px;background:#fd0"></div></div>') === "");
+    check("a drawing placed over words is not found",
+      await kinds(held(heading + '<svg style="position:absolute;left:0;top:0" width="300" height="40"><rect width="300" height="40" fill="#000"></rect></svg>')) === "");
+    check("a gradient with no ground colour over words is not found",
+      await kinds(held(heading + '<div style="position:absolute;left:0;top:0;width:300px;height:40px;background-image:linear-gradient(#000,#333)"></div>')) === "");
+    check("words kept for screen readers in a box one pixel square are not found",
+      await kinds('<fieldset style="position:relative;border:0;margin:40px"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Preview width</legend><label>Wide <input type="radio"></label></fieldset>') === "");
+    check("a small box touching the top of a line of words is not found",
+      await kinds(held("<h1>Heading</h1>" + '<span style="position:absolute;left:60px;top:-4px;width:8px;height:8px;background:#f0a"></span>')) === "");
+    const worded = (await measured(held(link + '<span data-sn="e3" style="position:absolute;left:0;top:-4px;background:#fd0">Free</span>'))).found;
+    check("a placed box with words of its own that lands on other words is found once, not twice",
+      worded.length === 1 && worded[0].kind === "box" && worded[0].overWords === "Free" && worded[0].under === "e2");
+    const card = (inside, more) => '<div style="position:absolute;left:-10px;top:-10px;padding:10px;background:#fff;' + (more || "") + '"><p style="margin:0">' + inside + "</p></div>";
+    check("a part hidden behind a card does not meet the words written on the card", await kinds(held(badge() + card("Words on the card"))) === "");
+    check("words written over a solid part of their own size are found as meeting it",
+      await kinds(held(badge() + '<a href="#x" style="position:relative">See how it works</a>')) === "meet");
+    check("words written half over the edge of a tall solid block are not found",
+      await kinds(held('<div style="position:absolute;left:100px;top:-20px;width:300px;height:120px;background:#234"></div><h1 style="position:relative;color:#fff">Heading set half over</h1>')) === "");
+    check("words under a card that hides them are told once, as hidden under the card, and not as words on words",
+      await kinds(held('<p style="margin:0">Words under the card here</p>' + card("Words on the card above", "width:300px"))) === "hidden");
+    check("a part that is not shown is not measured", await kinds(held(link + badge("visibility:hidden") + badge("display:none"))) === "");
+    // The badge is placed by the width of the window: on the link at 800 wide and well clear of it at 1200.
+    const bySize = '<div style="margin:40px 0 0 40px">' + link + '</div><span data-sn="e3" style="position:absolute;top:36px;left:calc(50vw - 360px);width:40px;height:20px;background:#000"></span>';
+    const atOne = (await measured(bySize, [[1200, 600], [800, 600]])).found;
+    check("the same page is clear at one size and found at another, and the finding lists that size only",
+      atOne.length === 1 && JSON.stringify(atOne[0].sizes) === "[[800,600]]" && (await measured(bySize, [[1200, 600]])).found.length === 0);
+    const atTwo = (await measured(held(link + badge()), [[800, 600], [1000, 700]])).found;
+    check("the same finding at two sizes is given once, with both sizes", atTwo.length === 1 && JSON.stringify(atTwo[0].sizes) === "[[800,600],[1000,700]]");
+    const nested = (await measured(held('<a href="#x" data-sn="e2"><span>See how it works</span></a>' + badge()))).found;
+    check("a finding names the nearest numbered part of each side",
+      onLink[0].over === "e3" && onLink[0].under === "e2" && onLink[0].underWords === "See how it works" && onLink[0].overWords === "" && nested.length === 1 && nested[0].under === "e2");
+    check("a page with more lines of words than can be measured without holding up the tool is reported as not checked",
+      (await measured("<p>ab</p>".repeat(5001))).checked === false && (await measured("<p>ab</p>".repeat(50))).checked === true);
+    const undrawn = await Core.measureOverlaps("");
+    check("a page that cannot be drawn is reported as not checked",
+      undrawn.checked === false && undrawn.found.length === 0 && Core.findOverlaps(new DOMParser().parseFromString(laid(link), "text/html")) === null && (await measured(link)).checked === true);
+    }
+
     const keptPaths = [];
     const keptShelf = { doc: () => keptShelf, collection: () => keptShelf };
     Core.createAccountStore({ doc: (where) => { keptPaths.push(where); return keptShelf; } }, "someone");

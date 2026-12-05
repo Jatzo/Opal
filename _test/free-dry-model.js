@@ -22,6 +22,7 @@ body { margin: 0; font-family: var(--face); color: var(--ink); background: var(-
 header { background: var(--water); color: var(--foam); padding: 4rem 6vw 6rem; position: relative; overflow: hidden; }
 h1 { font-size: clamp(2.4rem, 7vw, 5.5rem); line-height: 0.95; margin: 0 0 1rem; font-weight: 800; max-width: 12ch; }
 .boat { width: 120px; height: 36px; background: var(--buoy); border-radius: 0 0 40px 40px; position: absolute; bottom: 1.2rem; left: 6vw; }
+.tag { position: absolute; left: 6vw; bottom: 6.2rem; padding: 0 0.4rem; background: var(--buoy); color: var(--ink); font-size: 0.75rem; line-height: 1.4; }
 @keyframes cross { to { translate: 70vw 0; } }
 @media (prefers-reduced-motion: no-preference) { .boat { animation: cross 14s ease-in-out infinite alternate; } }
 main { view-timeline-name: --page; }
@@ -44,6 +45,7 @@ footer { padding: 2rem 6vw; background: var(--ink); color: var(--foam); }
   <h1>Six crossings a day</h1>
   <p><i data-lucide="bike" aria-hidden="true"></i> Walkers and cyclists, across the estuary and back. Bikes are carried free. <i data-lucide="ship-wheel" aria-hidden="true"></i><i data-lucide="not-a-real-icon"></i></p>
   <a href="#times">See today's crossings</a>
+  <span class="tag">Free</span>
   <div class="boat" aria-hidden="true"></div>
 </header>
 <main>
