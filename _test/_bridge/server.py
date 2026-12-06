@@ -19,7 +19,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 QUEUE = os.path.join(HERE, "queue")
 SAVED = os.path.join(HERE, "saved")
 PORT = 8766
-OWN_ORIGINS = ("http://127.0.0.1:%d" % PORT, "http://localhost:%d" % PORT)
+OWN_HOSTS = ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT)
+OWN_ORIGINS = tuple("http://" + host for host in OWN_HOSTS)
 LONGEST_WAIT_SECONDS = 6 * 60 * 60
 lock = threading.Lock()
 
@@ -52,7 +53,24 @@ class Bridge(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    # A page on another site can give its own name this machine's address. Its requests then carry that name as their
+    # Host, so only requests addressed to this bridge by its own names are answered.
+    def addressed_here(self):
+        return self.headers.get("Host") in OWN_HOSTS
+
+    def do_GET(self):
+        if not self.addressed_here():
+            return self.reply(403, "only this machine's own address is served")
+        return super().do_GET()
+
+    def do_HEAD(self):
+        if not self.addressed_here():
+            return self.reply(403, "only this machine's own address is served")
+        return super().do_HEAD()
+
     def do_POST(self):
+        if not self.addressed_here():
+            return self.reply(403, "only this machine's own address is served")
         parsed = urlparse(self.path)
         query = {key: values[0] for key, values in parse_qs(parsed.query).items()}
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
@@ -62,6 +80,10 @@ class Bridge(SimpleHTTPRequestHandler):
         # A request's number becomes part of a file name, so it is held to four digits everywhere it is used.
         if "id" in query and not re.fullmatch(r"\d{4}", query["id"]):
             return self.reply(400, "no such request")
+        if parsed.path in ("/bridge/image", "/bridge/ask") and "id" not in query:
+            return self.reply(400, "no request named")
+        if parsed.path == "/bridge/image" and not re.fullmatch(r"\d{1,3}", query.get("k", "")):
+            return self.reply(400, "no picture number")
         if parsed.path == "/bridge/new":
             number = next_id()
             with open(os.path.join(QUEUE, number + ".meta.json"), "w", encoding="utf-8") as handle:

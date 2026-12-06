@@ -53,7 +53,10 @@ if (new URLSearchParams(location.search).has("startcheck") && window.SiteNotesCo
   const ferry = "A small ferry across the estuary, six crossings a day";
 
   await until(() => document.querySelector(".start-send") && !document.querySelector(".start-send").disabled);
-  for (const name of ["size", "different", "showpiece"]) localStorage.removeItem("sitenotes." + name);
+  // The owner's own choices are put back as they were when the check ends.
+  const CHOICES = ["size", "different", "showpiece"];
+  const ownChoices = CHOICES.map((name) => [name, localStorage.getItem("sitenotes." + name)]);
+  for (const name of CHOICES) localStorage.removeItem("sitenotes." + name);
 
   // Clocks that tick once a second are counted, to see that the waiting screen's clock stops when it is left.
   const clocks = new Set();
@@ -185,11 +188,17 @@ if (new URLSearchParams(location.search).has("startcheck") && window.SiteNotesCo
     Boolean(randomise) && Boolean(changed) && changed.versions.at(-1).id === changed.head && (await store.loadVersion(changed.id, changed.head)) !== null);
   check("after a build, the first screen is back with an empty box, one stone listening and no clock left running",
     onStart() && box().value === "" && window.SiteNotesStone.running().listening && clocks.size === 0);
-  const made = document.querySelector(".start-sites .site-card .button.danger");
-  if (made) { made.click(); await pause(200); const sure = document.querySelector(".start-sites .site-card .button.danger"); if (sure) sure.click(); await pause(400); }
+  // Only the site this check made is deleted, found by its name on its card.
+  const madeCard = changed && [...document.querySelectorAll(".start-sites .site-card")]
+    .find((card) => card.querySelector(".site-open")?.getAttribute("aria-label") === "Open " + changed.name);
+  const deleteMade = () => madeCard && madeCard.querySelector(".button.danger");
+  if (deleteMade()) { deleteMade().click(); await pause(200); if (deleteMade()) deleteMade().click(); await pause(400); }
 
   window.setInterval = setEvery; window.clearInterval = clearEvery;
-  for (const name of ["size", "different", "showpiece"]) localStorage.removeItem("sitenotes." + name);
+  for (const [name, value] of ownChoices) {
+    if (value === null) localStorage.removeItem("sitenotes." + name);
+    else localStorage.setItem("sitenotes." + name, value);
+  }
 
   const failed = results.filter((result) => !result.passed);
   window.startCheck = { passed: results.length - failed.length, failed: failed.map((result) => result.name), results };
