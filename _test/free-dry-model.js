@@ -309,11 +309,26 @@ footer { padding: 2rem 6vw; background: var(--ink); color: var(--foam); }
     if (options && options.onText) options.onText({ text });
     return { text, truncated: !carriedOn };
   }
-  sample.json = json;
-  sample.limits = async () => ({ maxPromptBytes: 262144, images: { maxCount: 4, maxInputBytes: 20000000, mediaTypes: ["image/png", "image/jpeg"] } });
+  // Set window.freeDryRun.hold to a promise to keep every request waiting until it settles, as a slow model would.
+  // A request stopped while it waits fails as a stopped fetch does. With window.freeDryRun.holdThrough set, its
+  // reply still comes back once the promise settles, to try a reply that arrives after the owner has left.
+  const held = (answer) => async (prompt, options) => {
+    const signal = options && options.signal;
+    if (log.hold) {
+      log.waiting = (log.waiting || 0) + 1;
+      await new Promise((go, fail) => {
+        log.hold.then(go);
+        if (signal && !log.holdThrough) signal.addEventListener("abort", () => fail(signal.reason), { once: true });
+      }).finally(() => { log.waiting -= 1; });
+    }
+    return answer(prompt, options);
+  };
+  const asked = held(sample);
+  asked.json = held(json);
+  asked.limits = async () => ({ maxPromptBytes: 262144, images: { maxCount: 4, maxInputBytes: 20000000, mediaTypes: ["image/png", "image/jpeg"] } });
 
   window.claude = {
-    use: (name) => (name === "sample" ? Promise.resolve(sample) : name === "mcp" ? Promise.resolve(browser)
+    use: (name) => (name === "sample" ? Promise.resolve(asked) : name === "mcp" ? Promise.resolve(browser)
       // Set window.freeDryRun.permission to "denied" to try an owner who has switched the browser off.
       : name === "permissions" ? Promise.resolve({ request: async (names) => { log.asked = names; return Object.fromEntries(names.map((entry) => [entry, log.permission || "granted"])); } })
       // A file the page saves is kept here and goes nowhere, so a dry run can read back what would have been saved.

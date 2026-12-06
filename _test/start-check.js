@@ -194,6 +194,78 @@ if (new URLSearchParams(location.search).has("startcheck") && window.SiteNotesCo
   const deleteMade = () => madeCard && madeCard.querySelector(".button.danger");
   if (deleteMade()) { deleteMade().click(); await pause(200); if (deleteMade()) deleteMade().click(); await pause(400); }
 
+  // Going home while a request waits. Each request is held, the owner goes home, and then the reply comes back
+  // anyway. The first screen must stay, with no site opened or saved, nothing left running and no error.
+  const errors = [];
+  const noteError = (event) => errors.push(String((event.reason && event.reason.message) || event.reason || event.message));
+  window.addEventListener("error", noteError);
+  window.addEventListener("unhandledrejection", noteError);
+  const consoleError = console.error;
+  console.error = (...words) => { errors.push(words.join(" ")); consoleError(...words); };
+  const sitesNow = async () => { const kept = (log.stores || []).at(-1); return kept ? (await kept.listSites()).length : 0; };
+  const sitesBefore = await sitesNow();
+  log.holdThrough = true;
+  const homeMidway = async (name, start) => {
+    const saved = await sitesNow();
+    let release = () => {};
+    log.hold = new Promise((go) => { release = go; });
+    errors.length = 0;
+    await start();
+    const waiting = await until(() => log.waiting > 0, 60);
+    document.querySelector(".brand").click();
+    await until(onStart);
+    release();
+    log.hold = null;
+    await pause(2500);
+    // What each case saw is kept, so a failure says which part went wrong.
+    (window.homeCases = window.homeCases || []).push({ name, waiting, home: onStart(), view: document.getElementById("app").dataset.view, direction: Boolean(direction()),
+      alert: Boolean(document.querySelector(".start-notices .is-alert")), sites: [saved, await sitesNow()], clocks: clocks.size, errors: [...errors] });
+    check("going home during " + name + " stays home when the reply comes back: no site opened or saved, nothing running and no error",
+      waiting && onStart() && document.getElementById("app").dataset.view !== "studio" && !direction() && !document.querySelector(".wait-card") &&
+      !document.querySelector(".start-notices .is-alert") && (await sitesNow()) === saved && clocks.size === 0 && errors.length === 0);
+    // A case that failed may have left the first screen. The next one starts from it again.
+    if (!onStart()) { document.querySelector(".brand").click(); await until(onStart); }
+  };
+  const toDirection = async (pages) => {
+    press(pages); press("Classic");
+    type(ferry); send();
+    await until(direction, 200);
+  };
+  await homeMidway("a direction", async () => { press("One"); type(ferry); send(); });
+  await toDirection("One");
+  await homeMidway("a one-page build", async () => action(/^Build/).click());
+  await toDirection("Three");
+  await homeMidway("a three-page build", async () => action(/^Build/).click());
+  // A note needs a site open, so one is built first and kept only until the check ends.
+  await toDirection("One");
+  action(/^Build/).click();
+  await until(() => document.getElementById("app").dataset.view === "studio", 400);
+  // A built site opens in Preview. Parts are chosen in Edit.
+  await pause(1000);
+  const toEdit = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Edit");
+  if (toEdit) toEdit.click();
+  await until(() => document.querySelector(".layers .layer"));
+  const firstLayer = document.querySelector(".layers .layer");
+  if (firstLayer) firstLayer.click();
+  if (document.getElementById("tab-notes")) document.getElementById("tab-notes").click();
+  await until(() => document.getElementById("note-input"));
+  if (document.getElementById("note-input")) document.getElementById("note-input").value = "Make this friendlier.";
+  const pin = [...document.querySelectorAll("#panel button")].find((button) => button.textContent.trim() === "Pin note");
+  if (pin) pin.click();
+  await until(() => document.getElementById("send-notes"));
+  await homeMidway("notes", async () => { const sendNotes = document.getElementById("send-notes"); if (sendNotes) sendNotes.click(); });
+  console.error = consoleError;
+  window.removeEventListener("error", noteError);
+  window.removeEventListener("unhandledrejection", noteError);
+  log.holdThrough = false;
+  // The sites these cases made are deleted, found by their names on their cards.
+  const made = ((log.stores || []).at(-1) ? await log.stores.at(-1).listSites() : []).slice(sitesBefore);
+  for (const site of made) {
+    const card = () => [...document.querySelectorAll(".start-sites .site-card")].find((entry) => entry.querySelector(".site-open")?.getAttribute("aria-label") === "Open " + site.name);
+    const remove = () => card() && card().querySelector(".button.danger");
+    if (remove()) { remove().click(); await pause(200); if (remove()) remove().click(); await pause(400); }
+  }
+
   window.setInterval = setEvery; window.clearInterval = clearEvery;
   for (const [name, value] of ownChoices) {
     if (value === null) localStorage.removeItem("sitenotes." + name);

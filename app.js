@@ -1514,7 +1514,7 @@
     const doc = liveDocument();
     const items = Core.groupNotes(doc, pendingNotes());
     if (!items.length) { say("None of the waiting notes point at a part of this version.", true); return; }
-    const signal = (state.request = new AbortController()).signal;
+    const signal = startRequest();
     const batches = Core.batchItems(items, Core.NOTES_BATCH_CHARACTERS);
     const stylesheet = [...doc.querySelectorAll("style")].map((sheet) => sheet.textContent).join("\n").slice(0, 60000);
     const counter = { next: state.site.nextPart };
@@ -1524,6 +1524,7 @@
     try {
       const ask = (prompt, abort) => capabilities.sample.json(prompt, tierOptions("notes", abort));
       const { changes, failures } = await Core.requestRewrites(batches, state.site.brief, stylesheet, ask, counter, signal);
+      if (wentHome(signal)) return;
       const reasons = new Map();
       for (const failure of failures) for (const note of failure.item.notes) reasons.set(note.id, failure.reason);
       state.site = {
@@ -1542,7 +1543,7 @@
         say("No rewrite could be used. The reason is on each note.", true);
       }
     } catch (error) {
-      if (signal.reason === WENT_HOME) return;
+      if (wentHome(signal)) return;
       setMode("site");
       const stopped = error && error.code === "cancelled";
       say(stopped ? "Stopped. The notes are still waiting." : messageFor(error), !stopped);
@@ -1726,13 +1727,12 @@
     // The box keeps what the owner typed. The answers to the questions are joined to it for the requests only,
     // so sending again after a stop or an error does not join them a second time.
     state.draft = { description: typed || description, brief: null };
-    state.request = new AbortController();
+    const signal = startRequest();
     state.notice = null;
     setMode("asking");
     // A design from nothing deals no theme, and the waiting screen keeps this line, so it says only what is true of the way in use.
     say(usesFree() ? "Reading the description." : "Dealing a theme and reading the description.");
     try {
-      const signal = state.request.signal;
       const recent = Core.recentPicks(state.sites);
       if (usesFree()) {
         await freeBrief(description, refused, answered, signal, recent);
@@ -1744,6 +1744,7 @@
       if (!deal.dealt.length) throw { code: "invalid_json" };
       const read = await capabilities.sample.json(Prompts.readPrompt(description, deal, Core.PICTURE_TAGS), tierOptions("read", signal));
       if (!read || typeof read !== "object" || Array.isArray(read)) throw { code: "invalid_json" };
+      if (wentHome(signal)) return;
       // The trade's own things, words and marks, which the plan is held to and the built page is checked against.
       const sheet = Core.subjectSheet(read);
       // A description with fewer than four facts of its own would come out as any business's page. It is sent
@@ -1810,11 +1811,13 @@
       const plan = await capabilities.sample.json(
         Prompts.planPrompt({ description, read: { ...read, job, material }, theme: dealt, shape, picks, photos, recent }), tierOptions("plan", signal));
       if (!plan || typeof plan !== "object" || Array.isArray(plan) || !Array.isArray(plan.sections)) throw { code: "invalid_json" };
+      if (wentHome(signal)) return;
       state.draft = { description, brief: Core.settlePlan(plan, read, picks) };
       state.thin = null;
       setMode("brief");
       say("Read the direction. Build from it, or deal again.");
     } catch (error) {
+      if (wentHome(signal)) return;
       state.notice = error && error.code === "cancelled" ? null : messageFor(error);
       setMode("start");
       say(state.notice || "Stopped.", Boolean(state.notice));
@@ -1840,6 +1843,7 @@
     say("Reading the description.");
     const facts = await capabilities.sample.json(Prompts.factsPrompt(description, Core.PICTURE_TAGS), tierOptions("facts", signal));
     if (!facts || typeof facts !== "object" || Array.isArray(facts)) throw { code: "invalid_json" };
+    if (wentHome(signal)) return;
     if (Core.shouldAsk(facts, answered, refused)) {
       const questions = Core.subjectSheet(facts).ask;
       // The questions belong to the description they were written for, and are dropped if it is changed.
@@ -1877,6 +1881,7 @@
     const research = before && Array.isArray(before.sources) && before.sources.length ? before
       : state.noResearch ? Core.settleResearch({ skipped: "Research was switched off for this design." })
         : await runResearch(description, facts, signal);
+    if (wentHome(signal)) return;
     // A design made with no site looked at comes from the model's memory alone, and reads as the average site of
     // its kind. So when research fails, nothing is designed: the owner is told why, and chooses to try again or
     // to go on without it. A line on the direction screen was tried first, and was not noticed.
@@ -1898,6 +1903,7 @@
     const brief = Core.settleFreePlan(plan, facts, picks);
     // A site asked for as several pages whose design named none cannot be built as asked, and is not built as less.
     if (pages > 1 && !brief.pages.length) throw { code: "invalid_json" };
+    if (wentHome(signal)) return;
     state.draft = { description, brief };
     state.thin = null;
     setMode("brief");
@@ -2441,7 +2447,7 @@
    * then become the site's, and each further page is written to them.
    */
   async function buildFreeSite(description, plan) {
-    const signal = (state.request = new AbortController()).signal;
+    const signal = startRequest();
     const name = plan.name || description.slice(0, 60);
     const pages = Prompts.sitePages(plan);
     // The first page of a site of several pages is built with its own photographs. A site of one page has them all.
@@ -2468,6 +2474,7 @@
       const head = await writeHead({ asked: askedInTwo, signal, tries, label });
       if (head) await writeFreePage({ asked: askedInTwo, signal, tries, page, label, judge: (written) => Core.unfinishedPage(written, 0.5), head, second: Prompts.secondReplyPrompt() });
       else await writeFreePage({ asked, signal, tries, page, label, judge: Core.unfinishedPage });
+      if (wentHome(signal)) { ended = "Stopped: the owner went home."; return; }
       const unfinished = cameBackUnfinished(page);
       const versionLabel = page.whole && !unfinished ? "Generated" : "Generated, cut short";
       if (pages.length) {
@@ -2476,7 +2483,7 @@
         const home = keepSite({ name, description, brief: plan, html: page.text, label: versionLabel, group: made.id, page: pages[0].file, title: pages[0].title });
         const group = keepGroup({ ...made, pages: made.pages.map((entry, index) => (index ? entry : { ...entry, siteId: home.id })) });
         outcome = await buildSitePages(group, plan, description, signal, tries);
-        if (signal.reason === WENT_HOME) { ended = "Stopped: the owner went home."; return; }
+        if (wentHome(signal)) { ended = "Stopped: the owner went home."; return; }
         failed = outcome.missing.length > 0 || unfinished;
         ended = "Built " + outcome.built + " of " + pages.length + " pages." + (outcome.missing.length ? " Not built: " + outcome.missing.join(", ") + "." : "");
         await openSite(home.id);
@@ -2497,7 +2504,7 @@
     } catch (error) {
       const stopped = error && error.code === "cancelled";
       failed = !stopped;
-      if (signal.reason === WENT_HOME) { ended = "Stopped: the owner went home."; return; }
+      if (wentHome(signal)) { ended = "Stopped: the owner went home."; return; }
       ended = stopped ? "Stopped by the owner." : "Failed (" + String((error && error.code) || "unknown") + "). " + messageFor(error);
       // What had arrived is kept as a site when it is enough to be a page, so the wait was not for nothing.
       // A head by itself is not a page, so only what was written of the body counts.
@@ -2535,7 +2542,7 @@
     if (!group || !plan || !capabilities.sample || state.mode !== "site") return;
     await setPreview(false);
     await flushEdit();
-    const signal = (state.request = new AbortController()).signal;
+    const signal = startRequest();
     const started = Date.now();
     const tries = [];
     const total = group.pages.length;
@@ -2550,7 +2557,7 @@
       outcome = await buildSitePages(group, plan, site.description, signal, tries);
     } finally {
       state.previewing = false;
-      if (signal.reason !== WENT_HOME) {
+      if (!wentHome(signal)) {
         await openSite(site.id);
         sayPagesBuilt(outcome, total);
       }
@@ -2573,7 +2580,7 @@
       renderHome();
       return;
     }
-    const signal = (state.request = new AbortController()).signal;
+    const signal = startRequest();
     const name = typeof plan.name === "string" && plan.name.trim() ? plan.name.trim().slice(0, 80) : description.slice(0, 60);
     const photos = Core.STOCK_PHOTOS.filter((photo) => plan.picks.photos.includes(photo.file));
     const prompt = Prompts.buildPrompt({ description, plan, theme, shape, styles: Core.themeStyles(theme), photos });
@@ -2646,6 +2653,7 @@
         body += Core.balanced(Core.sectionsOf(reply.text, false, false)) + "\n";
         if (reply.cutShort) lost += 1;
       }
+      if (wentHome(signal)) return;
       const short = cutShort || lost > 0;
       await createSite({ name, description, brief: plan, html: head + "\n" + body + "</body></html>", label: short ? "Generated, cut short" : "Generated" });
       if (cutShort) say("The page was cut short at its first part, so the rest is missing. Go back and build again.", true);
@@ -2657,7 +2665,7 @@
         await setPreview(true);
       }
     } catch (error) {
-      if (signal.reason === WENT_HOME) return;
+      if (wentHome(signal)) return;
       const stopped = error && error.code === "cancelled";
       // What the stopped request had written is added to the end, except a hero visual: that
       // belongs inside the hero, and half of one is left out.
@@ -2853,6 +2861,20 @@
   // Why a request was stopped when the owner went home. It is an AbortError, as any stop is, so a request
   // stopped this way still reads as cancelled, and the code that stopped it can tell why.
   const WENT_HOME = new DOMException("The owner went home.", "AbortError");
+
+  /** Starts a request that Stop or going home can end, and returns its signal. */
+  function startRequest() {
+    state.request = new AbortController();
+    return state.request.signal;
+  }
+
+  /**
+   * Whether the owner went home while this request ran. A reply can still arrive after that, so a flow asks
+   * this before it changes the screen or saves, and leaves both alone when it is true.
+   */
+  function wentHome(signal) {
+    return signal.reason === WENT_HOME;
+  }
 
   async function openExample() {
     // The example is copied once. Opening it again opens that copy, with whatever was changed in it.
