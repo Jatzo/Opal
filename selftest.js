@@ -228,9 +228,23 @@ window.SiteNotesSelfTest = async function () {
     const copy = Core.duplicatePart(one, benchCounter);
     const benchIds = [...bench.querySelectorAll("[data-sn]")].map((element) => element.getAttribute("data-sn"));
     check("a copy sits straight after the part with ids of its own", one.nextElementSibling === copy && new Set(benchIds).size === benchIds.length
-      && copy.getAttribute("data-sn") === "e10" && !copy.hasAttribute("id") && bench.querySelectorAll("#one").length === 1);
+      && copy.getAttribute("data-sn") === "e10" && copy.getAttribute("id") === "one-copy10" && bench.querySelectorAll("#one").length === 1);
     check("a part moves one place among its neighbours", Core.movePart(copy, -1) && copy.nextElementSibling === one && Core.movePart(copy, -1) === false);
     copy.remove();
+    // A toggle made of radio buttons and labels, as a pricing section has. The copy must work on its own.
+    const toggle = document.createElement("section");
+    toggle.innerHTML = '<input type="radio" name="term" id="monthly" checked><label for="monthly">Monthly</label>' +
+      '<input type="radio" name="term" id="yearly"><label for="yearly">Yearly</label><div role="tabpanel" aria-labelledby="monthly yearly"><a href="#yearly">Go</a></div>';
+    document.body.append(toggle);
+    const toggleCopy = Core.duplicatePart(toggle, { next: 40 });
+    toggleCopy.querySelector('label[for="yearly-copy40"]').click();
+    check("a copied toggle keeps its labels tied to its own buttons, and picking in the copy leaves the original as it was",
+      toggleCopy.querySelector("#yearly-copy40").checked && toggle.querySelector("#monthly").checked && !toggle.querySelector("#yearly").checked &&
+      [...toggleCopy.querySelectorAll("input")].every((input) => input.name === "term-copy40") &&
+      toggleCopy.querySelector("[role=tabpanel]").getAttribute("aria-labelledby") === "monthly-copy40 yearly-copy40" &&
+      toggleCopy.querySelector("a").getAttribute("href") === "#yearly-copy40");
+    toggle.remove();
+    toggleCopy.remove();
 
     one.setAttribute("data-sn-tilt", "");
     Core.syncEffects(bench);
@@ -1294,6 +1308,10 @@ window.SiteNotesSelfTest = async function () {
       twin.querySelector("use").getAttribute("href") === "#art.hero:mark-copy70" && twin.querySelector("symbol").getAttribute("id") === "art.hero:mark-copy70" &&
       /url\(#art-hero-glow-copy70\)/.test(twin.querySelector("rect[style]").getAttribute("style")) && gallery.querySelectorAll('[id="art.hero:mark"]').length === 1);
     const shipped = await cleanExport(serialise(gallery));
+    const sheetStock = Core.STOCK_PHOTOS[0].file;
+    const sheetPhoto = await cleanExport('<html><head><style>.band{background:url("' + sheetStock + '") center/cover}</style></head><body><div class="band">x</div></body></html>');
+    check("a photograph set as a background in a stylesheet is copied into a saved page",
+      sheetPhoto.missing === 0 && !sheetPhoto.html.includes(sheetStock) && /<style>[^<]*url\("data:image\//.test(sheetPhoto.html));
     check("a saved file keeps the picture as changed and none of the record behind Reset", /seed="4242"/.test(shipped.html) && !/data-picture-reset/.test(shipped.html));
     check("a picture goes back to how it was first made", Core.resetPicture(drawing) === true && JSON.stringify(Core.readPicture(drawing)) === JSON.stringify(made) &&
       !drawing.hasAttribute("data-picture-reset") && Core.resetPicture(drawing) === false);
@@ -2085,6 +2103,9 @@ window.SiteNotesSelfTest = async function () {
     check("a page that cannot be drawn is reported as not checked",
       undrawn.checked === false && undrawn.found.length === 0 && Core.findOverlaps(new DOMParser().parseFromString(laid(link), "text/html")) === null && (await measured(link)).checked === true);
     }
+
+    const hostileBeat = window.SiteNotesPrompts.kitBeatStep(2, 3, { picks: { kit: { form: "" } }, sections: [{ name: "a", id: "a" }, { name: "b", id: 'b"><script>x()</script>', at: "2" }] }, 1);
+    check("a beat's id from a plan is written as an attribute value and cannot open a tag", /opened exactly as <section class="band on-dark" id="b&quot;&gt;&lt;script&gt;x\(\)&lt;\/script&gt;">\./.test(hostileBeat));
 
     const keptPaths = [];
     const keptShelf = { doc: () => keptShelf, collection: () => keptShelf };

@@ -1125,21 +1125,23 @@
     // A page has one pane. A copy of it is an ordinary part in the column.
     copy.removeAttribute("data-pane");
     const everything = [copy, ...copy.querySelectorAll("*")];
-    // A drawing points at its own filters and gradients by id. The copy gets its own set, so a
-    // change to the copy's picture does not land on the original's.
+    // Labels, tabs and drawings point at parts of themselves by id. The copy gets its own ids, and
+    // everything inside it that pointed at one is pointed at the copy's, so the copy works on its own
+    // and a change to it does not land on the original.
+    const suffix = "-copy" + counter.next;
     const renamed = new Map();
     for (const element of everything) {
       element.removeAttribute("data-sn");
       const id = element.getAttribute("id");
-      if (id && element.closest("svg")) renamed.set(id, id + "-copy" + counter.next);
-      else element.removeAttribute("id");
+      if (id) renamed.set(id, id + suffix);
     }
+    const LISTS = new Set(["for", "aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "aria-activedescendant"]);
     for (const element of everything) {
-      if (!renamed.size || !element.closest("svg")) continue;
       for (const attribute of [...element.attributes]) {
         const name = attribute.name.toLowerCase();
         const bare = attribute.value.startsWith("#") ? attribute.value.slice(1) : null;
         if (name === "id") element.setAttribute("id", renamed.get(attribute.value));
+        else if (LISTS.has(name)) element.setAttribute(attribute.name, attribute.value.split(/\s+/).map((id) => renamed.get(id) || id).join(" "));
         else if ((name === "href" || name === "xlink:href") && renamed.has(bare)) element.setAttribute(attribute.name, "#" + renamed.get(bare));
         else if (attribute.value.includes("url(")) {
           // A reference is written bare or in quotes. Both forms are followed.
@@ -1148,6 +1150,8 @@
         }
       }
     }
+    // The copy's radio buttons are a group of their own, so picking one in the copy leaves the original's alone.
+    for (const radio of copy.querySelectorAll('input[type="radio" i][name]')) radio.setAttribute("name", radio.getAttribute("name") + suffix);
     part.after(copy);
     stampParts(copy.parentElement, counter);
     return copy;
@@ -1226,6 +1230,16 @@
         if (copy) style = style.split(path).join(copy);
       }
       element.setAttribute("style", style);
+    }
+    // A stylesheet can set a photograph as a background too. It is copied in the same way.
+    for (const sheet of doc.querySelectorAll("style")) {
+      let text = sheet.textContent;
+      const paths = [...new Set(text.match(/\/_blob\/[\w-]+|stock\/[a-z0-9-]+\.jpg/g) || [])].filter((path) => path.startsWith("/_blob/") || isStockPhoto(path));
+      for (const path of paths) {
+        const copy = await embed(path);
+        if (copy) text = text.split(path).join(copy);
+      }
+      if (paths.length) sheet.textContent = text;
     }
     return missing;
   }
@@ -2845,8 +2859,9 @@
     }
     const sheet = doc.createElement("style");
     sheet.setAttribute("id", PREVIEW_SHEET_ID);
-    // Links that lead off the page are switched off, so a click cannot carry the frame away.
-    sheet.textContent = 'a[href]:not([href^="#"]){pointer-events:none} :root{--sn-vh:1dvh}';
+    // Links that lead off the page are switched off, so a click cannot carry the frame away. The namespace
+    // wildcard also catches a link in a drawing written with xlink:href.
+    sheet.textContent = 'a[*|href]:not([*|href^="#"]){pointer-events:none} :root{--sn-vh:1dvh}';
     doc.head.append(sheet);
     return serialise(doc);
   }

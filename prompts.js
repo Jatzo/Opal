@@ -784,7 +784,9 @@ Things to work with no script:
   /** How a beat's opening tag is written, from its tone and its place on the run. */
   function beatTag(beat, stays) {
     const light = beat.tone === "light";
-    return '<section class="' + (stays ? "beat" : "band") + (light ? " on-light" : " on-dark") + '" id="' + beat.id + '"' + (light ? ' data-ground="light"' : "") + (stays && beat.at ? ' data-at="' + beat.at + '"' : "") + ">";
+    // The id and the step come from the plan a model wrote, so they are written as attribute values and nothing more.
+    const value = (text) => String(text).replace(/[&<>"]/g, (mark) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[mark]));
+    return '<section class="' + (stays ? "beat" : "band") + (light ? " on-light" : " on-dark") + '" id="' + value(beat.id) + '"' + (light ? ' data-ground="light"' : "") + (stays && beat.at ? ' data-at="' + value(beat.at) + '"' : "") + ">";
   }
 
   /** The first part of a kit page: the page's own rules, what stays on screen with the centrepiece in it, then the first beat. */
@@ -1191,7 +1193,7 @@ Things to work with no script:
       ? photos.map((photo) => '- <img src="' + photo.file + '" width="' + photo.width + '" height="' + photo.height + '" alt="...">  ' + oneLine(photo.subject, 160)).join("\n")
       : "None. Every picture on this page is drawn in the page.";
     return [
-      "You are building one page of a website of " + pages.length + " pages, from a design its client has approved. The home page is built. This page belongs to the same site: it uses the site's stylesheet as it stands and carries the same shared parts, and a visitor moving from page to page must not see the site change. " +
+      "You are building one page of a website" + (pages.length > 1 ? " of " + pages.length + " pages" : "") + ", from a design its client has approved. The home page is built. This page belongs to the same site: it uses the site's stylesheet as it stands and carries the same shared parts, and a visitor moving from page to page must not see the site change. " +
         "Build this page in full, and where the design is silent decide as its designer would.",
       "THE DESIGN OF THE SITE\n" + text(plan && plan.design),
       "THE PAGES OF THE SITE\n" + pageLines(pages, page.file),
