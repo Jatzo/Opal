@@ -65,21 +65,22 @@ reckoner, a class-size cost, a sketch of the way and a summer and winter switch 
 
 ### Opal, one page
 
-A page about Opal, built inside the app from one sentence: "Build a website for a website
-building tool called Opal". It is drawn as an editor. The word Opal sits in a selection box on
-a white artboard, under two crossing guides. Lower down, a scene stays pinned and plays five
-steps as you scroll: a blank layout takes its words, its colours and its typeface, narrows to
-a phone and goes live.
+A page about Opal, built inside the app on 6 December 2026 from a full description: what Opal
+does and in what order, what you choose, what you can change, what it will not do, what it
+checks and its limits. It opens on a dark screen, with an opal that holds drawn sample
+layouts. Lower down, a scene stays pinned and plays four steps as you scroll: a description is
+typed, the design is written out in words, you choose, and the page is drawn. The choices can
+be pressed, and the drawing beside them changes. There is no script: they are radio buttons
+and CSS.
 
-One sentence left the model to decide what Opal is, and it described a builder that Opal is
-not. The page says "You arrange the page, and Opal makes it the site", and its last step
-publishes to an address. Opal does neither. You describe a site, Opal builds it, and you get
-a file. I left the words as built. What the description did not give, the page marks as a
-blank: who Opal is for, its plans and prices, its hosting.
+What the description did not give, the page marks as a blank. There are six: where to get the
+app, where the code is, which systems it runs on, which model it asks, who makes it and how to
+reach the author. The page says "Four choices before it begins". Opal has a fifth switch, the
+older method, which the description left out.
 
-<img src="showcase/pictures/opal-1.jpg" alt="The Opal page's first screen: the word Opal in a selection box under two crossing guides" width="800">
-<img src="showcase/pictures/opal-2.jpg" alt="The pinned scene at its third step: a sample page takes its colours and its typeface" width="800">
-<img src="showcase/pictures/opal-3.jpg" alt="The same scene at its last step: the sample page narrowed to a phone and marked Live" width="800">
+<img src="showcase/pictures/opal-1.jpg" alt="The Opal page's first screen: an opal holding drawn sample layouts, over the words Describe it. Read the design. Then build." width="800">
+<img src="showcase/pictures/opal-2.jpg" alt="The pinned scene at its second step: a sample design written out in words" width="800">
+<img src="showcase/pictures/opal-3.jpg" alt="The page's section on checks: 0, 6, 61, 94,068 and 422, beside a drawn page measured at six widths" width="800">
 
 [Open the page](showcase/opal/index.html)
 
@@ -98,31 +99,36 @@ requests, the cleaning, the checks, the joining of pages and the export.
 - The check that picks photographs passed one it should not have: hands marking cloth with
   tailor's chalk, for a furniture maker. The design left it out.
 
-The Opal page was built inside the app on 4 December 2026, and the model in the app wrote its
-four replies. That build had a scene that never played: the scroll fault under "What I found".
-I put the same four replies through Opal again on my machine, through the bridge. The requests
-were the same but for one sentence Opal has gained since, about parts placed out of the flow.
-The page in the showcase is that second build, so its scene plays. It carries no photograph,
-no phone number and no email address.
+The Opal page was built inside the app, and the model in the app wrote it. I exported the
+file. It carries no photograph, no phone number and no email address.
 
-After the builds I mended six faults: three by notes and three by hand.
+After the builds I mended faults by hand in the exported files: eight edits to the Opal page
+and three to the other sites. Opal cannot open a saved file, and a note cannot reach a rule in
+a stylesheet.
 
-By notes, on the Opal page, in Opal's own editor. Five notes went as one request and came back
-as five rewrites. Opal checked them, showed each before and after, and applied them. I wrote
-the reply, and I knew the mend each part needed. So this shows that a note reaches its part
-and that Opal checks what comes back. It does not show that the model in the app would have
-found the same mends.
+The Opal page, four edits to its stylesheet and four to its words:
 
-- A badge and the link "See how it works" shared a place at two of the six window sizes Opal
-  measures. Opal's own check found it. The badge now sits lower, and the check finds nothing.
-- The steps that were not playing stood at 1.72 to 1 against the page. They now stand at 5.06
-  to 1, and the step that is playing at 13.73 to 1.
-- Three buttons had white words on magenta at 3.88 to 1. They now take the page's darker
-  magenta, at 4.81 to 1. That was the colour a button turned when pointed at, so pointing at
-  one no longer changes it.
+- Grey words on the cards stood at 4.06 to 1. One colour is darker, and they stand at 4.74.
+- A drawing in "Four choices" was 352 pixels wide and did not shrink. At 390 wide it ran 57
+  pixels past its column, and from 960 to about 990 wide by up to 14. One added rule stacks it
+  at those widths. Opal's own check said nothing, and by its rules it was right: no word and
+  no control was covered.
+- The top bar was 8% see-through, and headings showed behind the name as they passed under it.
+  It is solid now where scroll timelines run, which is Chrome and Edge.
+- The label "Blank:" on one card stood at 3.97 to 1. One added rule takes it to 4.83.
+- "The written design stays beside the page as it is drawn" became "The page is drawn from the
+  written design". The description did not say the first, and I could not find it in the tool.
+- "There is nothing to sign up for and nothing to pay" became "Opal has none of its own". Opal
+  has no accounts, plans or prices. The desktop app it runs in is another matter.
+- "Script in a built page" and "Does a built page use JavaScript? No" now say "built the usual
+  way", in two places. That fault was in the description I wrote.
 
-By hand, in the exported files. Those sites were no longer in an editor, and Opal cannot open
-a saved file.
+Left as built on the Opal page: five small chips that stay dim, at 2.3 to 1, until a part is
+chosen, and 16 labels set at 10 to 11.5 pixels. On a narrow screen the menu stays open over
+the page after a link in it is pressed, until its button is pressed again. It is a checkbox,
+and a page with no script has nothing to close it with.
+
+The other three, also in the exported files:
 
 - Sedgewick home page: between 700 and about 930 wide, "September" ran past its column, and up
   to 780 wide it ran into "October". Opal's own check found it. One added rule uses the short
@@ -132,12 +138,43 @@ a saved file.
 - Hollin & Wray's commissions page carried the site's stylesheet twice, 37 KB of CSS where 20
   KB would do. The copy is gone: 16,170 characters.
 
-I pictured the three files as committed and as edited, in one browser. Hollin's page is the
+I pictured those three files as committed and as edited, in one browser. Hollin's page is the
 same pixel for pixel at 1440 and 390 wide. The farm's home page is the same at 390, 1000 and
-1440, and the map at 700, 768 and 1440.
+1440, and the map at 700, 768 and 1440. On the Opal page, the added rule for the drawing
+changes nothing at 500, 600, 768, 959, 1030 and 1440 wide, pixel for pixel. No part runs past
+the window or its column at 24 widths from 320 to 1920, and nothing but the five chips stands
+under 4.5 to 1.
 
-Still there on the Opal page: the number beside the step that is playing is magenta at 3.06
-to 1. An animation sets its colour, and a note cannot reach an animation.
+### The first Opal page
+
+Before this one, the showcase held a page built inside the app on 4 December 2026 from one
+sentence: "Build a website for a website building tool called Opal". One sentence left the
+model to decide what Opal is, and it described a builder that Opal is not. The page said "You
+arrange the page, and Opal makes it the site", and the last of its five steps published to an
+address. Opal does neither. That is why the page was built again from a full description.
+
+The model in the app wrote that page's four replies. The build had a scene that never played:
+the scroll fault under "What I found". I put the same four replies through Opal again on my
+machine, through the bridge. The requests were the same but for one sentence Opal has gained
+since, about parts placed out of the flow. The second build played.
+
+I mended three faults on it by notes, in Opal's own editor. Five notes went as one request and
+came back as five rewrites. Opal checked them, showed each before and after, and applied them.
+I wrote the reply, and I knew the mend each part needed. So this shows that a note reaches its
+part and that Opal checks what comes back. It does not show that the model in the app would
+have found the same mends.
+
+- A badge and the link "See how it works" shared a place at two of the six window sizes Opal
+  measures. Opal's own check found it. The badge was moved lower, and the check found nothing.
+- The steps that were not playing stood at 1.72 to 1 against the page. After the note they
+  stood at 5.06 to 1, and the step that was playing at 13.73 to 1.
+- Three buttons had white words on magenta at 3.88 to 1. They took the page's darker magenta,
+  at 4.81 to 1. That was the colour a button turned when pointed at, so pointing at one no
+  longer changed it.
+
+One fault was left: the number beside the step that was playing was magenta at 3.06 to 1. An
+animation set its colour, and a note cannot reach an animation. That page is in this
+repository's history, at commit `d2a9a04`.
 
 ## Running it
 
@@ -236,8 +273,9 @@ attacks, with 0 out.
   lines of data) and the self-test (2,090 lines).
 - 94 MB of photographs. A clone is slow because of them.
 - About 10 minutes of waiting for one page, and 20 for five.
-- Ten showcase pages took 28 requests: 23 for the first three sites, 4 for the Opal page and 1
-  for its notes.
+- Nine showcase pages took 23 requests. The first Opal page, no longer shown, took 5 more: 4
+  to build and 1 for its notes. The Opal page now in the showcase was built in the app, and I
+  did not count its requests.
 - No build step, so the browser gets the scripts as they are written, comments and all.
 
 ## What I would not trust
@@ -249,7 +287,10 @@ attacks, with 0 out.
   It does not see a drawing or a gradient over words, a part moved by `transform`, or anything
   half-way through an animation. It measures six window sizes and misses a collision at a
   seventh. A design that sets a heading half over a small block on purpose is reported. The
-  19 pages I tuned it on all came from this tool.
+  19 pages I tuned it on all came from this tool. It does not see a part that runs past its
+  own column where no word or control is covered. One did, on the Opal page.
+- Opal does not measure contrast. On both Opal pages I found pale words by measuring them
+  myself.
 - The photographs come from a library of 384. A business with its own look needs its own
   pictures.
 - The hostile pages and stylesheets are attacks I thought of. Nobody outside has tried to
@@ -258,8 +299,8 @@ attacks, with 0 out.
   reaches the request and that the screens hold together. They do not show that a build is
   good.
 - Three of the four showcase sites were answered outside the app. A build inside it uses the
-  same requests and may come out differently. The fourth was built inside it, then built again
-  outside it so that it could be mended.
+  same requests and may come out differently. The fourth was built inside it, and I then
+  edited its file by hand in eight places.
 - Saved sites live in the app's private store, not in this folder. Export anything you want to
   keep.
 - A built page is honest about what it does not know, so it ships with marked blanks. Someone
