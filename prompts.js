@@ -65,7 +65,7 @@ window.SiteNotesPrompts = (function () {
 - One filled primary button style on the page. Every other control is outlined or plain.
 - Every <img> names one of the photographs listed in the plan, exactly as written, with the width and height listed for it and an alt that says what it shows.
 - Real <a href="#...">, <button type="button"> and <label> above its <input>. The hero headline is the one <h1>, and heading levels step one at a time.
-- The page works from 390px to 1440px wide: grids stack, the navigation keeps its wordmark and its action, nothing scrolls sideways.
+- The page works from 390px to 1920px wide: grids stack, the navigation keeps its wordmark and its action, nothing scrolls sideways.
 - Nothing lies over anything else by accident at any width the page is checked at: 390, 768, 1024, 1280, 1440 and 1920 pixels. Words never run over other words and no part covers another. The only parts that overlap are a header that stays on screen and a part made to lie over another, such as a caption on its photograph or a badge on its card.`;
 
   // The motion kit, as a page is told about it. The stylesheet on every built page answers
@@ -697,7 +697,7 @@ Things to work with no script:
 - Real <a href="#...">, <button type="button"> and <label> round its <input>. The first beat holds the page's one <h1>, every later beat opens on an <h2>, and heading levels step one at a time.
 - Every id is the one the plan gives, and every link points at an id that is on the page.
 - A fact the plan marks as a blank is written <span class="fill">what belongs there</span>. A form says it is not connected and sends nothing.
-- The page works from 390px to 1440px wide. The kit's layouts stack by themselves, and yours must too.
+- The page works from 390px to 1920px wide. The kit's layouts stack by themselves, and yours must too.
 - Nothing lies over anything else by accident at any width the page is checked at: 390, 768, 1024, 1280, 1440 and 1920 pixels. Words never run over other words and no part covers another. The only parts that overlap are a header that stays on screen and a part made to lie over another, such as a caption on its photograph or a badge on its card.`;
 
   const formLine = (form) => "- " + form.name + ". " + form.idea;

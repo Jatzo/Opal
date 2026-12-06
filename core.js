@@ -1134,7 +1134,8 @@
       const id = element.getAttribute("id");
       if (id) renamed.set(id, id + suffix);
     }
-    const LISTS = new Set(["for", "aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "aria-activedescendant"]);
+    const LISTS = new Set(["for", "aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "aria-activedescendant", "aria-details",
+      "aria-errormessage", "popovertarget", "commandfor", "list", "form", "headers"]);
     for (const element of everything) {
       for (const attribute of [...element.attributes]) {
         const name = attribute.name.toLowerCase();

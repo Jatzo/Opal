@@ -69,10 +69,19 @@
   const VERSION_CACHE_MOST = 120;
   // How many site cards the start page draws before it offers to show the rest.
   const SITES_AT_FIRST = 24;
-  function cacheVersion(id, html) {
+  // A version made here may not have reached the store yet, or may never reach it, so only one read back
+  // from the store is dropped when the cache is full. It can be read again.
+  const readBack = new Set();
+  function cacheVersion(id, html, fromStore) {
     versionCache.delete(id);
     versionCache.set(id, html);
-    while (versionCache.size > VERSION_CACHE_MOST) versionCache.delete(versionCache.keys().next().value);
+    readBack.delete(id);
+    if (fromStore) readBack.add(id);
+    for (const old of readBack) {
+      if (versionCache.size <= VERSION_CACHE_MOST) break;
+      versionCache.delete(old);
+      readBack.delete(old);
+    }
   }
   let storeReady = Promise.resolve(Core.createMemoryStore());
   let storeKind = "memory";
@@ -554,7 +563,7 @@
     if (stored === null) return null;
     // Stored pages are cleaned again on the way in, as anything read back is.
     const clean = serialise(sanitiseDocument(stored));
-    cacheVersion(versionId, clean);
+    cacheVersion(versionId, clean, true);
     return clean;
   }
 
@@ -1623,7 +1632,7 @@
         say("No rewrite could be used. The reason is on each note.", true);
       }
     } catch (error) {
-      if (signal.reason === "home") return;
+      if (signal.reason === WENT_HOME) return;
       setMode("site");
       const stopped = error && error.code === "cancelled";
       say(stopped ? "Stopped. The notes are still waiting." : messageFor(error), !stopped);
@@ -2580,6 +2589,7 @@
         const home = keepSite({ name, description, brief: plan, html: page.text, label: versionLabel, group: made.id, page: pages[0].file, title: pages[0].title });
         const group = keepGroup({ ...made, pages: made.pages.map((entry, index) => (index ? entry : { ...entry, siteId: home.id })) });
         outcome = await buildSitePages(group, plan, description, signal, tries);
+        if (signal.reason === WENT_HOME) { ended = "Stopped: the owner went home."; return; }
         failed = outcome.missing.length > 0 || unfinished;
         ended = "Built " + outcome.built + " of " + pages.length + " pages." + (outcome.missing.length ? " Not built: " + outcome.missing.join(", ") + "." : "");
         await openSite(home.id);
@@ -2600,7 +2610,7 @@
     } catch (error) {
       const stopped = error && error.code === "cancelled";
       failed = !stopped;
-      if (signal.reason === "home") { ended = "Stopped: the owner went home."; return; }
+      if (signal.reason === WENT_HOME) { ended = "Stopped: the owner went home."; return; }
       ended = stopped ? "Stopped by the owner." : "Failed (" + String((error && error.code) || "unknown") + "). " + messageFor(error);
       // What had arrived is kept as a site when it is enough to be a page, so the wait was not for nothing.
       // A head by itself is not a page, so only what was written of the body counts.
@@ -2653,7 +2663,7 @@
       outcome = await buildSitePages(group, plan, site.description, signal, tries);
     } finally {
       state.previewing = false;
-      if (signal.reason !== "home") {
+      if (signal.reason !== WENT_HOME) {
         await openSite(site.id);
         sayPagesBuilt(outcome, total);
       }
@@ -2728,7 +2738,7 @@
         await setPreview(true);
       }
     } catch (error) {
-      if (signal.reason === "home") return;
+      if (signal.reason === WENT_HOME) return;
       const stopped = error && error.code === "cancelled";
       // What had arrived is kept as a site when it is enough to be a page, so the wait was not for nothing.
       if (!stopped && written.join("").length + ((error && error.partial) || "").length > 600) {
@@ -2842,7 +2852,7 @@
         await setPreview(true);
       }
     } catch (error) {
-      if (signal.reason === "home") return;
+      if (signal.reason === WENT_HOME) return;
       const stopped = error && error.code === "cancelled";
       // What the stopped request had written is added to the end, except a hero visual: that
       // belongs inside the hero, and half of one is left out.
@@ -3035,6 +3045,9 @@
   }
 
   const EXAMPLE_OPENED = "Example opened";
+  // Why a request was stopped when the owner went home. It is an AbortError, as any stop is, so a request
+  // stopped this way still reads as cancelled, and the code that stopped it can tell why.
+  const WENT_HOME = new DOMException("The owner went home.", "AbortError");
 
   async function openExample() {
     // The example is copied once. Opening it again opens that copy, with whatever was changed in it.
@@ -3083,7 +3096,7 @@
 
   async function goHome() {
     // The reason lets the stopped request see that the owner went home, so it leaves the screen alone.
-    if (["asking", "building", "sending"].includes(state.mode) && state.request) state.request.abort("home");
+    if (["asking", "building", "sending"].includes(state.mode) && state.request) state.request.abort(WENT_HOME);
     await flushEdit();
     flushSave();
     state.site = null;
@@ -3224,7 +3237,7 @@
       const left = pages.length - files.length - unread;
       say("Saved " + filename + " with " + plural(files.length, "page") + "." +
         (left ? " " + plural(left, "page") + " of the site " + (left === 1 ? "is" : "are") + " not in it, because " + (left === 1 ? "it is" : "they are") + " not built." : "") +
-        (unread ? " " + plural(unread, "page") + " could not be read from the store and " + (unread === 1 ? "is" : "are") + " not in it. Try the export again." : "") +
+        (unread ? " " + plural(unread, "page") + " could not be read from the store and " + (unread === 1 ? "is" : "are") + " not in it." : "") +
         (missing ? " " + plural(missing, "uploaded image") + " could not be copied in and will not show." : ""), left > 0 || unread > 0 || missing > 0);
     } catch (error) {
       say(error && error.code === "declined" ? "Not saved: you declined the file." : "The file could not be saved in this view.", true);

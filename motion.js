@@ -251,12 +251,14 @@ window.SiteNotesMotion = (function () {
       // Typefaces that arrive late change the height of every block of words, so the beats are placed again then too.
       if (page.fonts && page.fonts.ready && typeof page.fonts.ready.then === "function") {
         page.fonts.ready.then(function () {
-          if (root.classList.contains("sn-run")) runAgain();
+          if (!stopped) runAgain();
         });
       }
       runTo();
     }
+    var stopped = false;
     function stopRun() {
+      stopped = true;
       page.removeEventListener("click", picked);
       page.removeEventListener("scroll", runSoon);
       view.removeEventListener("resize", runAgain);
