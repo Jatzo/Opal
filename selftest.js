@@ -515,7 +515,20 @@ window.SiteNotesSelfTest = async function () {
       runPage.documentElement.classList.contains("sn-run") && runPage.querySelectorAll("img, script").length === 0 && !window.planted && !runFrame.contentWindow.planted);
     stopRun();
     check("stopping a run puts the readout back as it was written", runPage.getElementById("read").textContent === "unset" && !runPage.documentElement.classList.contains("sn-run"));
+    // A run through the night, and a list of stops that are bare links.
+    await new Promise((resolve) => {
+      runFrame.addEventListener("load", resolve, { once: true });
+      runFrame.srcdoc = '<body><b id="read" data-run-read="time">unset</b><nav data-run-stops><a id="stop" href="#late">Late</a></nav><i id="after" data-from="00:30"></i>' +
+        '<section id="late" data-at="23:00" style="height:900px"></section><section id="early" data-at="01:00" style="height:900px"></section></body>';
+    });
+    const nightPage = runFrame.contentDocument;
+    const stopNight = Motion.follow(nightPage, true);
+    check("a run that passes midnight starts the night before, and a stop that is a bare link is marked itself",
+      nightPage.getElementById("read").textContent === "23:00" && !nightPage.getElementById("after").classList.contains("is-on") &&
+      nightPage.getElementById("stop").classList.contains("is-now") && !nightPage.querySelector("nav").classList.contains("is-now"));
+    stopNight();
     runFrame.remove();
+    check("a saved page's script carries no comments", Motion.SOURCE.length > 0 && !/^[ \t]*\/\//m.test(Motion.SOURCE));
     const savedField = new DOMParser().parseFromString((await cleanExport('<html><head></head><body><section data-shader="flow"><h1>Hello</h1></section></body></html>')).html, "text/html");
     check("a saved page with a living ground carries the script, and no drawing surface is written into the file",
       savedField.querySelectorAll("script").length === 1 && savedField.querySelector("canvas") === null && savedField.querySelector('section[data-shader="flow"]') !== null);
@@ -530,7 +543,9 @@ window.SiteNotesSelfTest = async function () {
     // A page that is not being drawn is given no frames, so the test hands the script a timer in their place.
     const realFrame = window.requestAnimationFrame;
     window.requestAnimationFrame = (work) => setTimeout(work, 0);
-    let across, gone, afterStop, plain;
+    const realCancel = window.cancelAnimationFrame;
+    window.cancelAnimationFrame = (asked) => clearTimeout(asked);
+    let across, gone, afterStop, plain, queued;
     try {
     const stopFollowing = Motion.follow(document, true);
     document.dispatchEvent(new PointerEvent("pointermove", { clientX: window.innerWidth, clientY: 0 }));
@@ -543,6 +558,12 @@ window.SiteNotesSelfTest = async function () {
     document.dispatchEvent(new PointerEvent("pointermove", { clientX: 0, clientY: 0 }));
     await new Promise((done) => setTimeout(done, 120));
     afterStop = followed.style.getPropertyValue("--mx");
+    // Stopped between a move and the frame that would write it: nothing is written.
+    const stopQuick = Motion.follow(document, true);
+    document.dispatchEvent(new PointerEvent("pointermove", { clientX: window.innerWidth, clientY: 0 }));
+    stopQuick();
+    await new Promise((done) => setTimeout(done, 120));
+    queued = followed.style.getPropertyValue("--mx");
     // Without being told to play, the script goes by what the computer asks for.
     const stopPlain = Motion.follow(document);
     document.dispatchEvent(new PointerEvent("pointermove", { clientX: window.innerWidth, clientY: 0 }));
@@ -551,6 +572,7 @@ window.SiteNotesSelfTest = async function () {
     stopPlain();
     } finally {
       window.requestAnimationFrame = realFrame;
+      window.cancelAnimationFrame = realCancel;
     }
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     {
@@ -616,7 +638,7 @@ window.SiteNotesSelfTest = async function () {
     typeBox.remove();
     }
     check("the pointer is written as a number from -1 to 1 on marked parts, taken away when the pointer leaves, and not written once stopped or when less motion is asked for",
-      across === "1.000" && gone === "" && afterStop === "" && plain === (still ? "" : "1.000"));
+      across === "1.000" && gone === "" && afterStop === "" && queued === "" && plain === (still ? "" : "1.000"));
     followed.remove();
 
     const motionAsk = Asks.planPrompt({ description: "a bakery", read: { name: "B", job: "book", material: "photo" }, theme: top, shape: Core.findShape(drawn.shape), picks: { ...picksFor, motion: "full", face: "Anton" }, photos: [], recent: [] });

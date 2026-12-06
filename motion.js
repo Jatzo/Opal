@@ -66,6 +66,9 @@ window.SiteNotesMotion = (function () {
     // This is the one place a value written on the page is read. It is read as numbers and as nothing else: a
     // word that is not a number or a time is dropped. So a page can make this script show a number, and can
     // never make it run or write anything of the page's own.
+    // A run of clock times can pass midnight. A time more than half a day before the first beat's is the next day's.
+    var dayStart = null;
+    var firstWasClock = false;
     function numbersAt(part, name) {
       // A field inside a form can stand in for the form's own methods, so the browser's own is called.
       // Only the start of a long value is looked at, so a page cannot make this work through a huge one.
@@ -74,13 +77,15 @@ window.SiteNotesMotion = (function () {
       for (var each = 0; each < words.length && found.length < 40; each += 1) {
         var clock = /^(\d{1,2}):(\d{2})$/.exec(words[each]);
         var value = clock ? Number(clock[1]) * 60 + Number(clock[2]) : /^-?\d+(\.\d+)?$/.test(words[each]) ? Number(words[each]) : NaN;
+        if (clock && dayStart !== null && value < dayStart - 720) value += 1440;
+        if (isFinite(value) && !found.length) firstWasClock = Boolean(clock);
         if (isFinite(value)) found.push(value);
       }
       return found;
     }
     function asTime(value) {
       var minutes = Math.round(value);
-      var hours = Math.floor(minutes / 60);
+      var hours = Math.floor(minutes / 60) % 24;
       return (hours < 10 ? "0" : "") + hours + ":" + (minutes % 60 < 10 ? "0" : "") + (minutes % 60);
     }
     var root = page.documentElement;
@@ -113,7 +118,7 @@ window.SiteNotesMotion = (function () {
       }
       found = page.querySelectorAll("[data-run-stops] a");
       stops = [];
-      for (each = 0; each < found.length; each += 1) stops.push({ link: found[each], mark: found[each].parentNode && found[each].parentNode !== root ? found[each].parentNode : found[each], beat: -1 });
+      for (each = 0; each < found.length; each += 1) stops.push({ link: found[each], mark: found[each].parentNode && found[each].parentNode.matches("li") ? found[each].parentNode : found[each], beat: -1 });
     }
     function placeBeats() {
       var marked = page.querySelectorAll("[data-at]:not(form)");
@@ -229,6 +234,11 @@ window.SiteNotesMotion = (function () {
       page.addEventListener("click", picked);
     }
 
+    var opening = page.querySelector("[data-at]:not(form)");
+    if (opening) {
+      var openingTime = numbersAt(opening, "data-at");
+      if (openingTime.length && firstWasClock) dayStart = openingTime[0];
+    }
     bindRun();
     placeBeats();
     if (beats.length) {
@@ -238,6 +248,12 @@ window.SiteNotesMotion = (function () {
       view.addEventListener("resize", runAgain);
       // A picture that arrives late moves everything under it, so the beats are placed again.
       page.addEventListener("load", runAgain, true);
+      // Typefaces that arrive late change the height of every block of words, so the beats are placed again then too.
+      if (page.fonts && page.fonts.ready && typeof page.fonts.ready.then === "function") {
+        page.fonts.ready.then(function () {
+          if (root.classList.contains("sn-run")) runAgain();
+        });
+      }
       runTo();
     }
     function stopRun() {
@@ -253,12 +269,12 @@ window.SiteNotesMotion = (function () {
     }
     if (calm) return stopRun;
 
-    var waiting = false;
+    var waiting = 0;
     var inside = false;
     var pointerX = 0;
     var pointerY = 0;
     function write() {
-      waiting = false;
+      waiting = 0;
       // A field named "style" inside a form would stand in for the form's own style, so a form is never followed.
       var marked = page.querySelectorAll("[data-pointer]:not(form)");
       var index;
@@ -284,9 +300,8 @@ window.SiteNotesMotion = (function () {
     }
     function soon() {
       if (waiting) return;
-      waiting = true;
       // Frames set the pace, so the numbers change once for each time the page is drawn.
-      nextFrame(write);
+      waiting = nextFrame(write);
     }
     function moved(event) {
       inside = true;
@@ -389,9 +404,9 @@ window.SiteNotesMotion = (function () {
     }
     // Words set to move by the line are numbered by the line they fall on, which only the laid-out page knows.
     // Every word is read before any is written, so the page is laid out once however many headings there are.
-    var measuring = false;
+    var measuring = 0;
     function measure() {
-      measuring = false;
+      measuring = 0;
       var found = [];
       var at;
       var each;
@@ -411,8 +426,7 @@ window.SiteNotesMotion = (function () {
     // A window being dragged changes width many times a second. The lines are measured once for each time the page is drawn.
     function resized() {
       if (measuring) return;
-      measuring = true;
-      nextFrame(measure);
+      measuring = nextFrame(measure);
     }
     // A form is never a heading. Its fields can stand in for its own properties, so it is not even looked at.
     var headings = page.querySelectorAll("[data-split]:not(form)");
@@ -573,7 +587,7 @@ window.SiteNotesMotion = (function () {
       var entry = {
         section: section, surface: surface, gl: gl, on: typeof view.IntersectionObserver !== "function", gone: false,
         size: gl.getUniformLocation(program, "r"), time: gl.getUniformLocation(program, "t"), scroll: gl.getUniformLocation(program, "s"),
-        pointer: gl.getUniformLocation(program, "m"), scale: FIELD_SCALES[which], width: 0, height: 0, mx: 0.5, my: 0.5, last: 0, frames: 0, spent: 0,
+        pointer: gl.getUniformLocation(program, "m"), scale: FIELD_SCALES[which], width: 0, height: 0, mx: 0.5, my: 0.5, last: 0, frames: 0, spent: 0, quickest: Infinity,
         position: section.style.position, isolation: section.style.isolation
       };
       if (style.position === "static") section.style.position = "relative";
@@ -618,14 +632,19 @@ window.SiteNotesMotion = (function () {
         entry.gl.uniform1f(entry.scroll, (view.scrollY || 0) / Math.max(1, view.innerHeight));
         entry.gl.uniform2f(entry.pointer, entry.mx, entry.my);
         entry.gl.drawArrays(entry.gl.TRIANGLES, 0, 3);
-        // A field that takes more than 34 thousandths of a second a frame is drawn more coarsely, and if it is still slow it is taken away.
+        // A field is slow when its frames take more than 34 thousandths of a second and half as long again as the quickest
+        // frame seen, since a screen or a browser that draws only 30 times a second gives every field 33. A slow field is
+        // drawn more coarsely, and if it is still slow it is taken away.
         if (entry.last) {
           entry.frames += 1;
+          var gap = now - entry.last;
+          if (gap > 0) entry.quickest = Math.min(entry.quickest, gap);
           // A long gap is a tab left in the background or the browser busy elsewhere, not a slow field, and is counted as one quick frame.
-          if (entry.frames > 20) entry.spent += now - entry.last < 250 ? now - entry.last : 16;
+          if (entry.frames > 20) entry.spent += gap < 250 ? gap : 16;
+          var slow = entry.spent / 60 > Math.max(34, entry.quickest * 1.5);
           if (entry.frames === 80) {
-            if (entry.spent / 60 > 34 && entry.scale > 0.4) entry.scale *= 0.6;
-            else if (entry.spent / 60 > 34) {
+            if (slow && entry.scale > 0.4) entry.scale *= 0.6;
+            else if (slow) {
               entry.gone = true;
               entry.surface.style.display = "none";
             }
@@ -663,6 +682,15 @@ window.SiteNotesMotion = (function () {
       page.removeEventListener("pointermove", moved);
       page.removeEventListener("pointerout", left);
       view.removeEventListener("resize", resized);
+      if (waiting) stopFrame(waiting);
+      if (measuring) stopFrame(measuring);
+      waiting = measuring = 0;
+      // The numbers the pointer set are taken away, so a page saved after the motion stopped does not keep them.
+      var pointed = page.querySelectorAll("[data-pointer]:not(form)");
+      for (var point = 0; point < pointed.length; point += 1) {
+        pointed[point].style.removeProperty("--mx");
+        pointed[point].style.removeProperty("--my");
+      }
       if (watcher) watcher.disconnect();
       page.documentElement.classList.remove("sn-live");
       if (looker) looker.disconnect();
@@ -689,7 +717,8 @@ window.SiteNotesMotion = (function () {
   // The same function, as the text a saved file carries. It is written out once, so the
   // hash that allows it is always the hash of exactly this. A browser reads every line
   // ending in a file as a plain new line, so the text is held that way before it is hashed.
-  const SOURCE = ("(" + follow.toString() + ")(document);").replace(/\r\n?/g, "\n");
+  // Every comment in it stands on a line of its own, and those lines are left out of a saved file.
+  const SOURCE = ("(" + follow.toString() + ")(document);").replace(/\r\n?/g, "\n").replace(/^[ \t]*\/\/.*\n/gm, "");
 
   return { follow, SOURCE };
 })();
