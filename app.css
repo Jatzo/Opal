@@ -650,6 +650,7 @@ input[type="number"].input { padding-right: 2px; }
 .start-sites { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
 .start-sites .site-card { grid-column: span 4; border-radius: 16px; font-size: 13px; }
 .start-sites .site-card.is-large { grid-column: span 8; grid-row: span 2; }
+.start-sites .site-more { align-items: center; justify-content: center; min-height: 160px; }
 .start-sites .is-large .site-open { display: flex; flex: 1 1 auto; }
 .start-sites .is-large .site-thumb { flex: 1 1 auto; aspect-ratio: auto; min-height: 320px; }
 .start-sites .is-large .site-thumb iframe { height: 1200px; }

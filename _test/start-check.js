@@ -4,6 +4,17 @@
 // It proves that each choice reaches the request, that the screens survive being drawn again, that the stone is
 // one stone, and that the waiting screen shows this request's work and no other's. It says nothing about what a
 // real model would build.
+// The store the app makes is kept where the check can read it. This runs before the app starts, so it sees
+// the store the app goes on to use.
+if (new URLSearchParams(location.search).has("startcheck") && window.SiteNotesCore) {
+  const makeStore = window.SiteNotesCore.createMemoryStore;
+  window.SiteNotesCore.createMemoryStore = () => {
+    const store = makeStore();
+    (window.freeDryRun.stores = window.freeDryRun.stores || []).push(store);
+    return store;
+  };
+}
+
 (async () => {
   if (!new URLSearchParams(location.search).has("startcheck")) return;
   const results = [];
@@ -160,9 +171,18 @@
   check("a page with a part placed on a link is measured when it is built, the report names both parts, and its button selects the part",
     lineSeen && Boolean(show) && Boolean(chosen) && chosen.textContent === "span.tag");
   await pause(2500);
+  // A change made just before going home reaches the store, with the site's record listing the version it made.
+  const randomise = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Randomise type");
+  if (randomise) randomise.click();
+  await pause(150);
   document.querySelector(".brand").click();
   await until(onStart);
   await pause(1300);
+  const store = (log.stores || []).at(-1);
+  const stored = store ? await store.listSites() : [];
+  const changed = stored.find((site) => site.versions.length > 1);
+  check("a change made just before going home is saved, and the site's record lists the version it made",
+    Boolean(randomise) && Boolean(changed) && changed.versions.at(-1).id === changed.head && (await store.loadVersion(changed.id, changed.head)) !== null);
   check("after a build, the first screen is back with an empty box, one stone listening and no clock left running",
     onStart() && box().value === "" && window.SiteNotesStone.running().listening && clocks.size === 0);
   const made = document.querySelector(".start-sites .site-card .button.danger");

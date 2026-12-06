@@ -60,16 +60,27 @@
     request: null,
     notice: null,
     armedDelete: null,
+    allSites: false,
     installable: false,
   };
   const capabilities = { sample: null, sampleKnown: false, assets: null, downloads: null, desktop: null, mcp: null };
   const versionCache = new Map();
+  // Enough for the history of the open site and the cards on the start page. The oldest entry goes first.
+  const VERSION_CACHE_MOST = 120;
+  // How many site cards the start page draws before it offers to show the rest.
+  const SITES_AT_FIRST = 24;
+  function cacheVersion(id, html) {
+    versionCache.delete(id);
+    versionCache.set(id, html);
+    while (versionCache.size > VERSION_CACHE_MOST) versionCache.delete(versionCache.keys().next().value);
+  }
   let storeReady = Promise.resolve(Core.createMemoryStore());
   let storeKind = "memory";
   let writes = Promise.resolve();
   let saveProblem = "";
   let editTimer = 0;
   let saveTimer = 0;
+  let unsavedRecord = null;
 
   let frame, overlay, stage, proof;
   let hoverBox, selectedBox, selectedLabel, pinLayer, toolbar, nameInput;
@@ -194,13 +205,27 @@
   /** Saves the site's record (not its pages) a moment after the last change to it. */
   function saveSoon() {
     if (!state.site) return;
+    // A record waiting for another site is written now, so opening a second site cannot drop the first one's.
+    if (unsavedRecord && unsavedRecord.id !== state.site.id) flushSave();
     state.site = { ...state.site, updatedAt: Date.now() };
     state.sites = [state.site, ...state.sites.filter((site) => site.id !== state.site.id)];
+    unsavedRecord = state.site;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      const site = state.site;
-      if (site) queueWrite(async () => (await storeReady).saveSite(site));
-    }, 600);
+    saveTimer = setTimeout(flushSave, 600);
+  }
+
+  /**
+   * Writes the waiting site record at once. It is queued behind the versions already waiting, so a
+   * record never reaches the store ahead of a version it lists.
+   */
+  function flushSave() {
+    clearTimeout(saveTimer);
+    const waiting = unsavedRecord;
+    unsavedRecord = null;
+    if (!waiting) return writes;
+    // The record as it now stands, if that site is still open; otherwise as it was when the change was made.
+    const site = state.site && state.site.id === waiting.id ? state.site : waiting;
+    return queueWrite(async () => (await storeReady).saveSite(site));
   }
 
   function rememberLastSite(id) {
@@ -508,7 +533,7 @@
     added.push({ id: Core.newId("v"), label, at: Date.now(), html });
     const records = added.map((version) => ({ id: version.id, label: version.label, at: version.at }));
     const { versions, pruned } = Core.pruneVersions([...site.versions, ...records], Core.MAXIMUM_VERSIONS);
-    for (const version of added) versionCache.set(version.id, version.html);
+    for (const version of added) cacheVersion(version.id, version.html);
     for (const id of pruned) versionCache.delete(id);
     state.site = { ...state.site, versions, head: records[records.length - 1].id };
     state.headHtml = html;
@@ -529,7 +554,7 @@
     if (stored === null) return null;
     // Stored pages are cleaned again on the way in, as anything read back is.
     const clean = serialise(sanitiseDocument(stored));
-    versionCache.set(versionId, clean);
+    cacheVersion(versionId, clean);
     return clean;
   }
 
@@ -1574,6 +1599,7 @@
         say("No rewrite could be used. The reason is on each note.", true);
       }
     } catch (error) {
+      if (signal.reason === "home") return;
       setMode("site");
       const stopped = error && error.code === "cancelled";
       say(stopped ? "Stopped. The notes are still waiting." : messageFor(error), !stopped);
@@ -2550,6 +2576,7 @@
     } catch (error) {
       const stopped = error && error.code === "cancelled";
       failed = !stopped;
+      if (signal.reason === "home") { ended = "Stopped: the owner went home."; return; }
       ended = stopped ? "Stopped by the owner." : "Failed (" + String((error && error.code) || "unknown") + "). " + messageFor(error);
       // What had arrived is kept as a site when it is enough to be a page, so the wait was not for nothing.
       // A head by itself is not a page, so only what was written of the body counts.
@@ -2602,8 +2629,10 @@
       outcome = await buildSitePages(group, plan, site.description, signal, tries);
     } finally {
       state.previewing = false;
-      await openSite(site.id);
-      sayPagesBuilt(outcome, total);
+      if (signal.reason !== "home") {
+        await openSite(site.id);
+        sayPagesBuilt(outcome, total);
+      }
       keepBuildRecord(outcome.missing.length > 0, {
         at: Date.now(), name: site.name, ended: "Built the missing pages: " + outcome.built + " of " + total + " now stand.", ms: Date.now() - started,
         arrangement: (Core.freeOf(plan) || {}).arrangement || "", tries: tries.slice(0, 40), design: String(plan.design || "").slice(0, 40000),
@@ -2675,6 +2704,7 @@
         await setPreview(true);
       }
     } catch (error) {
+      if (signal.reason === "home") return;
       const stopped = error && error.code === "cancelled";
       // What had arrived is kept as a site when it is enough to be a page, so the wait was not for nothing.
       if (!stopped && written.join("").length + ((error && error.partial) || "").length > 600) {
@@ -2788,6 +2818,7 @@
         await setPreview(true);
       }
     } catch (error) {
+      if (signal.reason === "home") return;
       const stopped = error && error.code === "cancelled";
       // What the stopped request had written is added to the end, except a hero visual: that
       // belongs inside the hero, and half of one is left out.
@@ -2918,7 +2949,7 @@
       nextPart: counter.next, notes: [], noteCount: 0, updatedAt: Date.now(),
       ...(group ? { group, page, title } : {}),
     };
-    versionCache.set(versionId, clean);
+    cacheVersion(versionId, clean);
     return { site, clean, versionId };
   }
 
@@ -2992,6 +3023,7 @@
     const site = state.sites.find((entry) => entry.id === id);
     if (!site) return;
     await flushEdit();
+    flushSave();
     // A version that was too large to save leaves a record with no page behind it. The
     // newest version that did save is shown instead, so the site can always be opened.
     const headIndex = site.versions.findIndex((version) => version.id === site.head);
@@ -3018,8 +3050,10 @@
   }
 
   async function goHome() {
-    if (["asking", "building", "sending"].includes(state.mode) && state.request) state.request.abort();
+    // The reason lets the stopped request see that the owner went home, so it leaves the screen alone.
+    if (["asking", "building", "sending"].includes(state.mode) && state.request) state.request.abort("home");
     await flushEdit();
+    flushSave();
     state.site = null;
     state.selected = null;
     state.changes = [];
@@ -3135,11 +3169,12 @@
     const pages = pagesOf(state.site);
     const files = [];
     let missing = 0;
+    let unread = 0;
     for (const page of pages) {
       if (!page.record) continue;
       // The open page is taken as it stands on screen. The others are taken as they were last saved.
       const html = page.record.id === state.site.id ? snapshot() : await versionHtml(page.record, page.record.head);
-      if (html === null) continue;
+      if (html === null) { unread += 1; continue; }
       const cleaned = await Core.cleanExport(html);
       missing += cleaned.missing;
       files.push({ name: page.file + ".html", text: cleaned.html });
@@ -3154,10 +3189,11 @@
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 5000);
       }
-      const left = pages.length - files.length;
+      const left = pages.length - files.length - unread;
       say("Saved " + filename + " with " + plural(files.length, "page") + "." +
         (left ? " " + plural(left, "page") + " of the site " + (left === 1 ? "is" : "are") + " not in it, because " + (left === 1 ? "it is" : "they are") + " not built." : "") +
-        (missing ? " " + plural(missing, "uploaded image") + " could not be copied in and will not show." : ""), left > 0 || missing > 0);
+        (unread ? " " + plural(unread, "page") + " could not be read from the store and " + (unread === 1 ? "is" : "are") + " not in it. Try the export again." : "") +
+        (missing ? " " + plural(missing, "uploaded image") + " could not be copied in and will not show." : ""), left > 0 || unread > 0 || missing > 0);
     } catch (error) {
       say(error && error.code === "declined" ? "Not saved: you declined the file." : "The file could not be saved in this view.", true);
     }
@@ -3640,16 +3676,27 @@
     thumb.children[1].style.color = ink;
     versionHtml(site, site.head).then((html) => { if (html) showThumbnail(thumb, html); }).catch(() => undefined);
     const when = new Date(site.updatedAt || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-    const armed = state.armedDelete === site.id;
     // A site of several pages is one card. It says how many pages it has, and how many of them are built.
     const pages = pagesOf(site);
     const standing = pages.filter((page) => page.record).length;
     const sized = !pages.length ? plural(site.versions.length, "version") : standing === pages.length ? plural(pages.length, "page") : standing + " of " + pages.length + " pages built";
-    return make("article", { class: "card site-card" },
+    const remove = make("span", { class: "site-remove" });
+    let shownArmed = null;
+    const card = make("article", { class: "card site-card" },
       make("button", { type: "button", class: "site-open", "aria-label": "Open " + site.name, onclick: () => openSite(site.id) }, thumb),
       make("div", { class: "site-foot" },
         make("span", { class: "site-meta" }, make("strong", { text: site.name }), make("small", { text: sized + ", changed " + when })),
-        button(armed ? "Confirm delete" : "Delete", { icon: "Trash2", iconOnly: !armed, kind: "quiet danger" + (armed ? " is-armed" : ""), small: true, onclick: () => deleteSite(site) })));
+        remove));
+    card.drawDelete = () => {
+      const armed = state.armedDelete === site.id;
+      if (armed === shownArmed) return;
+      shownArmed = armed;
+      const had = remove.contains(document.activeElement);
+      remove.replaceChildren(button(armed ? "Confirm delete" : "Delete", { icon: "Trash2", iconOnly: !armed, kind: "quiet danger" + (armed ? " is-armed" : ""), small: true, onclick: () => deleteSite(site) }));
+      if (had) remove.firstChild.focus();
+    };
+    card.drawDelete();
+    return card;
   }
 
   /** A small live picture of a page: the real page, scaled down, in a frame that cannot run scripts. */
@@ -3930,18 +3977,26 @@
         photoRouteLine(),
       ].filter(Boolean));
       // The cards are drawn again only when a site, its newest version or the armed Delete has changed, since each holds a live page.
-      const entries = Core.siteEntries(state.sites).slice(0, 24);
-      const drawn = entries.map((entry) => [entry.site.id, entry.site.head, entry.site.name, entry.site.updatedAt, entry.records.length].join(":")).join("|") + "|" + state.armedDelete;
+      // Only the newest sites are drawn at first, since each card holds a live page. The rest are a press away.
+      const every = Core.siteEntries(state.sites);
+      const entries = state.allSites ? every : every.slice(0, SITES_AT_FIRST);
+      const drawn = entries.map((entry) => [entry.site.id, entry.site.head, entry.site.name, entry.site.updatedAt, entry.records.length].join(":")).join("|") + "|" + every.length;
       if (drawn !== shownSites) {
         shownSites = drawn;
         const cards = entries.map((entry) => siteCard(entry.site));
         // The newest site is drawn large once there are others to stand beside it.
         if (cards.length > 1) cards[0].classList.add("is-large");
+        if (every.length > entries.length) {
+          cards.push(make("article", { class: "card site-card site-more" },
+            button("Show all " + every.length + " sites", { icon: "LayoutGrid", onclick: () => { state.allSites = true; renderHome(); } })));
+        }
         cards.push(exampleCard());
         cards.forEach(rollOnRest);
         siteList.replaceChildren(...cards);
-        siteCount.textContent = entries.length ? plural(entries.length, "site") + " kept." : "None yet. Describe one above and it is kept here.";
+        siteCount.textContent = every.length ? plural(every.length, "site") + " kept." : "None yet. Describe one above and it is kept here.";
       }
+      // The Delete buttons follow the armed card without drawing the live pages again.
+      siteList.querySelectorAll(".site-card").forEach((card) => card.drawDelete && card.drawDelete());
       refresh();
       fit();
     };
@@ -4055,6 +4110,9 @@
   // ---------------------------------------------------------------- starting up
 
   function wireControls() {
+    // Closing the app straight after an edit would lose it to the pause timers, so both are written at once.
+    // The store may not finish before the page goes: this is the best that can be done on the way out.
+    window.addEventListener("pagehide", () => { flushEdit(); flushSave(); });
     overlay.addEventListener("pointermove", (event) => {
       if (event.target !== overlay) return;
       const part = partAt(event.clientX, event.clientY);
