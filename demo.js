@@ -739,14 +739,18 @@ a:hover { text-decoration-color: var(--color-accent); }
 
   /**
    * The example as the parts a real build arrives in. A real build is given its head by
-   * the tool, so the example's own rules travel in front of its first part instead.
+   * the tool, so the example's own rules travel in front of its first part instead. The
+   * hero's visual is cut out and left as the empty place a real opening leaves, and is
+   * answered by its own request, as a real build's is.
    */
   function exampleParts() {
     const split = EXAMPLE_PARTS_SOURCE.indexOf("</head>") + 7;
     // The fonts and the tokens of the example's own theme go with it, whatever theme the stand-in was dealt.
     const rules = (EXAMPLE_PARTS_SOURCE.slice(0, split).match(/<link[^>]*>|<style[\s\S]*?<\/style>/gi) || []).join("\n");
     const [first, ...rest] = EXAMPLE_PARTS_SOURCE.slice(split).split(PART_MARKER);
-    return [rules + first, ...rest];
+    const hero = /\n\s*(<div class="stage"[\s\S]*?)(\n {2}<\/div>\n<\/section>)/.exec(first);
+    const opening = hero ? first.replace(hero[0], () => "\n    <div data-visual-here></div>" + hero[2]) : first;
+    return { parts: [rules + opening, ...rest], visual: hero ? hero[1] : "" };
   }
 
   // The plan the stand-in answers with: the example's own, without the record of what it
@@ -783,12 +787,16 @@ a:hover { text-decoration-color: var(--color-accent); }
       }
       if (prompt.includes("THE APPROVED PLAN")) {
         // The build comes in parts, as the real one does. Each request names its part.
-        const parts = exampleParts();
+        const { parts, visual } = exampleParts();
         const last = turns[turns.length - 1].content;
         const continuing = last.startsWith("Your reply was cut off");
         const asked = [...turns].reverse().find((turn) => turn.role === "user" && /PART \d+ OF/.test(turn.content));
-        const number = Math.min(parts.length, Number(/PART (\d+) OF/.exec(asked.content)[1]));
-        const whole = parts[number - 1];
+        const number = Number(/PART (\d+) OF/.exec(asked.content)[1]);
+        // When the opening was asked to leave a place for the visual, the visual is part 2 and the sections follow it.
+        const afterVisual = turns[0].content.includes("<div data-visual-here></div>, in the place") ? 1 : 0;
+        // Parts past the end of the example are answered with nothing, never with the last part again.
+        const whole = /THE HERO'S VISUAL/.test(asked.content) ? visual
+          : (number === 1 ? parts[0] : parts[number - 1 - afterVisual]) || "<!-- The example has no more sections. -->";
         const part = continuing ? whole.slice(turns[turns.length - 2].content.length) : whole;
         // Opening the page with #demo-fail makes the third request die half-way once, to test
         // that it is picked up again. With #demo-fail-twice it dies again, to test what is kept.

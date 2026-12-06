@@ -1147,11 +1147,32 @@
     for (const delay of [300, 1200]) setTimeout(() => { fitFrame(); refreshMarks(); }, delay);
   }
 
+  /**
+   * The page's colours as they are drawn, and a way to put its stylesheets back. A page can set its colours
+   * again after its tokens, and then rewriting the tokens changes nothing on screen.
+   */
+  function colourCheck(doc, names) {
+    const drawn = () => {
+      const style = doc.defaultView.getComputedStyle(doc.documentElement);
+      return names.map((name) => style.getPropertyValue(name).trim()).join("|");
+    };
+    const before = drawn();
+    const sheets = [...doc.querySelectorAll("style")].map((sheet) => [sheet, sheet.textContent]);
+    return {
+      changed: () => drawn() !== before,
+      undo: () => { for (const [sheet, text] of sheets) sheet.textContent = text; Core.refreshGrounds(doc); },
+    };
+  }
+
+  const COLOURS_SET_LATER = "This page sets its colours again after its colour tokens, so new colours would not show. Nothing was changed.";
+
   async function randomiseColours() {
     const doc = liveDocument();
     if (onKitPage()) return randomiseKitColours(doc);
     await flushEdit();
+    const tokens = colourCheck(doc, ["--color-paper", "--color-ink", "--color-accent"]);
     const dealt = Core.recolourPage(doc, Math.random);
+    if (dealt && !tokens.changed()) { tokens.undo(); say(COLOURS_SET_LATER, true); return; }
     if (dealt) {
       await commitNow("Randomised colours: " + dealt);
       renderPanel();
@@ -1163,9 +1184,11 @@
     const rolled = Core.randomisePalette(palette, Math.random);
     if (!rolled) { say("No new set kept the text readable. Press again for another.", true); return; }
     await flushEdit();
+    const named = colourCheck(doc, palette.map((entry) => entry.name));
     // The grounds are worked out once, from the whole new set, and not after each colour.
     for (const entry of palette) Core.writeRootDeclaration(doc, entry.name, Core.writeColour(rolled.get(entry.name), entry.alpha), true);
     Core.refreshGrounds(doc);
+    if (!named.changed()) { named.undo(); say(COLOURS_SET_LATER, true); return; }
     await commitNow("Randomised colours");
     renderPanel();
     tell("New colours. Undo steps back to the last set.");
