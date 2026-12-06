@@ -10,7 +10,7 @@
   const say = (words) => { document.getElementById("what").textContent = words; };
   const New = window.SiteNotesCore, Old = window.SiteNotesCoreBefore;
   const OTHER = "https://evil.example/";
-  const TOOL_PAGES = new Set(["index.html", "landing.html", "free-dry.html", "kit-dry.html", "still-first.html", "security-probe.html", "css-judge.html",
+  const TOOL_PAGES = new Set(["index.html", "landing.html", "free-dry.html", "still-first.html", "security-probe.html", "css-judge.html",
     "bridge.html", "shot.html", "screens.html"]);
   const FOLDERS = ["_test/", "_test/_showpiece/", "_test/_yers/"];
   const PLACES = Number(new URLSearchParams(location.search).get("places") || 20);

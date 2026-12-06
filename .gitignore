@@ -10,8 +10,6 @@
 /_test/*
 !/_test/free-dry.html
 !/_test/free-dry-model.js
-!/_test/kit-dry.html
-!/_test/kit-dry-model.js
 !/_test/wheel-kit.html
 !/_test/start-check.js
 !/_test/still-first.html

@@ -833,12 +833,6 @@
     // The wider list comes with the design guide, each face checked as one Google Fonts serves.
     ...((window.SiteNotesGuides || {}).fonts || {}),
   };
-  // The faces of the kit's type sets are offered wherever a face can be chosen, so a kit page's own faces can be loaded and changed.
-  for (const set of (window.SiteNotesKit || { SETS: [] }).SETS) {
-    for (const [face, spec, kind] of [[...set.display, set.kind], [...set.body, "sans"], [...set.label, "mono"]]) {
-      if (!FONTS[face]) FONTS[face] = [kind, spec];
-    }
-  }
 
   const TYPE_PAIRINGS = [
     ["Fraunces", "IBM Plex Sans"], ["Bricolage Grotesque", "Newsreader"], ["Anton", "IBM Plex Serif"],
@@ -2925,17 +2919,8 @@
   }
 
   /**
-   * What a plan was dealt from the kit, or nothing. A page built the kit way takes its look from the kit's one
-   * stylesheet and its faces from a type set, and has no theme. Every other page is built from its theme.
-   */
-  function kitOf(plan) {
-    const kit = plan && plan.picks && plan.picks.kit;
-    return kit && typeof kit === "object" && window.SiteNotesKit ? kit : null;
-  }
-
-  /**
-   * What a plan holds when its page was designed the free way: from nothing, for one business, with no theme,
-   * no kit and no guide. Such a page brings its whole stylesheet with it, and the tool adds nothing a visitor sees.
+   * What a plan holds when its page was designed the free way: from nothing, for one business, with no theme
+   * and no guide. Such a page brings its whole stylesheet with it, and the tool adds nothing a visitor sees.
    */
   function freeOf(plan) {
     const free = plan && plan.free === true && plan.picks && plan.picks.free;
@@ -3730,21 +3715,18 @@
     }
   }
 
-  /** The stylesheet every built page starts with: the theme's rules or the kit's, then the motion kit. */
-  function pageStyles(theme, plan) {
-    const kit = kitOf(plan);
-    if (kit) return window.SiteNotesKit.styles(kit) + "\n" + MOTION_KIT;
+  /** The stylesheet every built page starts with: the theme's rules, then the motion kit. */
+  function pageStyles(theme) {
     return themeStyles(theme) + "\n" + MOTION_KIT;
   }
 
-  /** The head of a built page. The tool writes it, so the fonts and the tokens are the theme's own, or the kit's for a kit plan. */
-  function pageHead(theme, title, summary, plan) {
+  /** The head of a built page. The tool writes it, so the fonts and the tokens are the theme's own. */
+  function pageHead(theme, title, summary) {
     const escape = (text) => String(text || "").replace(/[&<>"]/g, (mark) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[mark]));
-    const kit = kitOf(plan);
     return '<!doctype html>\n<html lang="en" ' + EDIT_MODE + '="edit">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
       "<title>" + escape(title) + "</title>\n" +
       (summary ? '<meta name="description" content="' + escape(summary) + '">\n' : "") +
-      '<link rel="stylesheet" href="' + escape(kit ? window.SiteNotesKit.typeLink(kit.typeSet) : theme.fonts) + '">\n<style>\n' + pageStyles(theme, plan) + "\n</style>\n</head>";
+      '<link rel="stylesheet" href="' + escape(theme.fonts) + '">\n<style>\n' + pageStyles(theme) + "\n</style>\n</head>";
   }
 
   function orientation(photo) {
@@ -4390,77 +4372,6 @@
   }
 
   /**
-   * Makes the plan of a kit page safe to build from. Its photographs, ids and word counts are settled as any
-   * plan's are. Then the form and the type set are held to the ones that were offered, each beat's value on
-   * the run is kept only if it is a time or a number, and its tone only if it is dark or light. A reply is
-   * from outside, so nothing in it reaches the page's settings unless it is one of the tool's own words.
-   */
-  function settleKitPlan(plan, read, picks) {
-    const Kit = window.SiteNotesKit;
-    const settled = settlePlan(plan, read, picks);
-    const kit = { ...picks.kit };
-    // A name is matched whatever its case and with or without a closing full stop, so a reply that writes it
-    // slightly differently still gets the form it chose and not the first one offered.
-    const plainName = (name) => String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    const chosen = (offered, said) => offered.find((name) => plainName(name) === plainName(said)) || offered[0];
-    kit.form = chosen(kit.forms, plan.form);
-    kit.typeSet = chosen(kit.typeSets, plan.type_set);
-    const stays = Boolean((Kit.findForm(kit.form) || {}).stays);
-    const words = (value, most) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, most) : "");
-    const held = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
-    const spine = held(plan.spine);
-    const centre = held(plan.centrepiece);
-    // What this page is built round is kept with what it was dealt, so the next sites can be told not to draw it again.
-    kit.centre = words(centre.what, 200);
-    return {
-      ...settled,
-      form: kit.form,
-      why: words(plan.why, 300),
-      centrepiece: { what: words(centre.what, 200), drawn: words(centre.drawn, 1500), moves: words(centre.moves, 800) },
-      spine: { holds: words(spine.holds, 900), run: words(spine.run, 80), reads: ["time", "number", "none"].includes(spine.reads) ? spine.reads : "none", action: words(spine.action, 40) },
-      sections: settled.sections.map((section) => ({
-        ...section,
-        layout: words(section.layout, 120),
-        at: stays && /^(\d{1,2}:\d{2}|\d{1,4})$/.test(words(section.at, 12)) ? words(section.at, 12) : "",
-        tone: section.tone === "light" || section.tone === "dark" ? section.tone : kit.ground,
-      })),
-      picks: { ...settled.picks, kit },
-    };
-  }
-
-  /**
-   * The body of a kit page, put together from the parts a build wrote. A build writes the rail or the bar, and
-   * the beats. The tool writes everything round them, so a page always carries the look it was dealt, its
-   * icons, and one <main> holding every beat, whatever a reply did. Words outside any element are dropped.
-   */
-  function kitBody(parts, kit) {
-    const Kit = window.SiteNotesKit;
-    const sheets = [];
-    const top = [];
-    const beats = [];
-    (Array.isArray(parts) ? parts : []).forEach((part, index) => {
-      const written = String(part || "").replace(/^\s*```[a-z]*\s*/i, "").replace(/\s*```\s*$/, "").replace(/<\/?(?:html|head|body|main)\b[^>]*>/gi, "").replace(/<\/template\s*>/gi, "");
-      const holder = new DOMParser().parseFromString("<!doctype html><html><head></head><body><template>" + written + "</template></body></html>", "text/html").querySelector("template");
-      if (!holder) return;
-      // Only the first part writes the rail or the bar. It is lifted out even where the reply wrapped it in
-      // something, as long as it is not part of a beat. An <aside> or a <header> in any later part belongs to
-      // that part's beat and stays with it, so nothing a later part wrote is dropped.
-      const stays = index === 0 ? holder.content.querySelector("aside, header") : null;
-      if (stays && !stays.closest("section")) {
-        top.push(stays.outerHTML);
-        stays.remove();
-      }
-      for (const node of [...holder.content.children]) {
-        if (node.matches("style")) sheets.push(node.outerHTML);
-        else beats.push(node.outerHTML);
-      }
-    });
-    const attributes = Kit.bodyAttributes(kit);
-    return "<body" + (attributes ? " " + attributes : "") + ">\n" + sheets.join("\n") + "\n" + Kit.ICONS + '\n<a class="skip" href="#main">Skip to content</a>\n' +
-      top.join("\n") + '\n<main id="main">\n' + beats.join("\n") + "\n</main>\n</body></html>";
-  }
-
-  /**
    * Makes sure a plan's run of grounds holds a whole change to each ground the page has: a
    * field of the accent, a field of the second colour and the page turned over. A plan
    * that left one out has it given to a section on the page's own ground, the one
@@ -4754,7 +4665,7 @@
     setPartStyle, resetPart, duplicatePart, movePart, syncEffects, cleanExport, sectionGroups, sectionsOf,
     PAGE_LIMITS, GROUNDS, hasVisualPlace, placeVisual, balanced, buildDigest,
     SCALES, dealScale, DETAILS, GLOWS, dealDetail, ICON_NAMES, iconImage, writeIcons, HERO_FORMS, heroForm, heroIsBuilt, subjectSheet, ownAccent, shouldAsk, withAnswers, FRAMES, frameOf, chooseFrame, stampFrame,
-    kitOf, settleKitPlan, kitBody, freeOf, settleFreePlan, arrangementFor, showpieceFor, tellsOf, tellCounts, takeOutTells, tieToPalette, plainColour, picturesNamed, readSight, settleSight, sightOf, SIGHT_SHEET, SIGHT_MOST, leanerEffort, unfinishedPage, upToBody, headOf, pageCount, buildMinutes, buildSummary, noteWork, coloursNamed, settlePages, sharedParts, joinSiteStyles, unfinishedLaterPage, zipStore, siteEntries, holdForEditing, resultLinks, sameSite, shownAddress, settleSearches, settlePicks, settleResearch,
+    freeOf, settleFreePlan, arrangementFor, showpieceFor, tellsOf, tellCounts, takeOutTells, tieToPalette, plainColour, picturesNamed, readSight, settleSight, sightOf, SIGHT_SHEET, SIGHT_MOST, leanerEffort, unfinishedPage, upToBody, headOf, pageCount, buildMinutes, buildSummary, noteWork, coloursNamed, settlePages, sharedParts, joinSiteStyles, unfinishedLaterPage, zipStore, siteEntries, holdForEditing, resultLinks, sameSite, shownAddress, settleSearches, settlePicks, settleResearch,
     linkedFaces, splitFontLinks, faceReport, drawIcons, tieScrollMotion, findOverlaps, measureOverlaps, MEASURE_SIZES, depthCounts,
     Guides, JOBS, MATERIALS, materialOf, imageryShare, SHADERS, dealShader, dealSecond, colourName, SEAMS, dealSeam, dealPlaces, offeredGrounds,genreOf, dealThemes, drawPlan, recentPicks, findTheme, findShape, settlePlan,
     COLOURWAYS, colourwaysFor, dealColourway, findColourway, recolourTokens, recolourPage, groundsOf, refreshGrounds, toneOf, PICTURE_TAGS, shortlistPictures, searchPictures,

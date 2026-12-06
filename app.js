@@ -1079,83 +1079,6 @@
 
   // ---------------------------------------------------------------- whole-page colour and type
 
-  /** Whether the site in the editor was built the kit way. Its colours, faces and look are changed through the kit's own settings. */
-  function onKitPage() {
-    return Boolean(state.site && Core.kitOf(state.site.brief));
-  }
-
-  /**
-   * Keeps the record of what a kit page was dealt in step with what Randomise just gave it, so the direction
-   * shows the page as it now is, and the next site is dealt away from what this one really has.
-   */
-  function keepKit(changed) {
-    const brief = state.site.brief;
-    // The commit that follows saves the site with this record. Undo steps the page back and leaves the record as it is.
-    state.site = { ...state.site, brief: { ...brief, picks: { ...brief.picks, kit: { ...brief.picks.kit, ...changed } } } };
-  }
-
-  /** A kit page's colours are all worked out from one accent hue, so a new hue is a whole new set that stays readable. */
-  async function randomiseKitColours(doc) {
-    const now = Number((Core.readRootDeclarations(doc).find((declaration) => declaration.name === "--hue") || {}).value);
-    const others = window.SiteNotesKit.HUES.filter((hue) => hue !== now);
-    const hue = others[Math.floor(Math.random() * others.length)];
-    await flushEdit();
-    if (!Core.writeRootDeclaration(doc, "--hue", String(hue))) { say("This page's accent could not be found, so its colours were left as they are.", true); return; }
-    keepKit({ hue });
-    await commitNow("Randomised colours");
-    renderPanel();
-    tell("New accent. Undo steps back to the last one.");
-  }
-
-  /** A kit page's three faces are one set, so a new set is dealt whole. */
-  async function randomiseKitType(doc) {
-    const now = frame.contentWindow.getComputedStyle(doc.querySelector("h1, h2") || doc.body).fontFamily.split(",")[0].replace(/["']/g, "").trim();
-    const others = window.SiteNotesKit.SETS.filter((set) => set.display[0] !== now);
-    const set = others[Math.floor(Math.random() * others.length)];
-    await flushEdit();
-    // The heading face is written first. If the page does not keep it where the kit put it, nothing else is changed and the owner is told.
-    if (!Core.ensureFont(doc, set.display[0]) || !Core.writeRootDeclaration(doc, "--display", Core.fontStack(set.display[0]))) {
-      say("This page's typefaces could not be found where the kit keeps them, so they were left as they are.", true);
-      return;
-    }
-    for (const face of [set.body[0], set.label[0]]) Core.ensureFont(doc, face);
-    Core.writeRootDeclaration(doc, "--display-weight", String(set.weight));
-    Core.writeRootDeclaration(doc, "--display-scale", String(set.scale));
-    Core.writeRootDeclaration(doc, "--sans", Core.fontStack(set.body[0]));
-    Core.writeRootDeclaration(doc, "--mono", Core.fontStack(set.label[0]));
-    keepKit({ typeSet: set.name });
-    await commitNow("Randomised type");
-    renderPanel();
-    tell("Now set in " + set.display[0] + ", " + set.body[0] + " and " + set.label[0] + ".");
-    for (const delay of [600, 1800]) setTimeout(() => { fitFrame(); refreshMarks(); }, delay);
-  }
-
-  /** Deals a kit page a new look: corners, cards, where headings sit, labels, type size, texture and where its panel sits, each changed from what it has. */
-  async function randomiseKitLook() {
-    const doc = liveDocument();
-    const variants = window.SiteNotesKit.VARIANTS;
-    await flushEdit();
-    const dealt = {};
-    // Where the panel sits is only a setting on a page that has one.
-    for (const key of ["shape", "cards", "heads", "labels", "type", "texture"].concat(doc.querySelector(".stay") ? ["stay"] : [])) {
-      const now = doc.body.getAttribute("data-" + key) || variants[key][0];
-      // A panel was drawn for the space it was given: a column or a strip. It changes sides, and never shape.
-      const column = ["left", "right"];
-      const pool = key === "stay" ? variants.stay.filter((place) => column.includes(place) === column.includes(now)) : variants[key];
-      const others = pool.filter((option) => option !== now);
-      const next = others[Math.floor(Math.random() * others.length)];
-      // The first of each is the stylesheet's own, and is written by leaving the attribute off.
-      if (variants[key].indexOf(next) > 0) doc.body.setAttribute("data-" + key, next);
-      else doc.body.removeAttribute("data-" + key);
-      dealt[key] = next;
-    }
-    keepKit(dealt);
-    await commitNow("Randomised look");
-    renderPanel();
-    tell("New look. Undo steps back to the last one.");
-    for (const delay of [300, 1200]) setTimeout(() => { fitFrame(); refreshMarks(); }, delay);
-  }
-
   /**
    * The page's colours as they are drawn, and a way to put its stylesheets back. A page can set its colours
    * again after its tokens, and then rewriting the tokens changes nothing on screen.
@@ -1177,7 +1100,6 @@
 
   async function randomiseColours() {
     const doc = liveDocument();
-    if (onKitPage()) return randomiseKitColours(doc);
     await flushEdit();
     const tokens = colourCheck(doc, ["--color-paper", "--color-ink", "--color-accent"]);
     const dealt = Core.recolourPage(doc, Math.random);
@@ -1222,7 +1144,6 @@
 
   async function randomiseType() {
     const doc = liveDocument();
-    if (onKitPage()) return randomiseKitType(doc);
     const roles = typeRoles(doc);
     const [display, body] = Core.TYPE_PAIRINGS[Math.floor(Math.random() * Core.TYPE_PAIRINGS.length)];
     await flushEdit();
@@ -1326,9 +1247,6 @@
 
   /** The results of the checks, as rows for the Page panel. */
   function checkRows(doc) {
-    // The checks were written for pages built from a theme: their word counts and section counts would fail every
-    // kit page for being what it was asked to be. Until there are checks for a kit page, none are run, and the panel says so.
-    if (state.site && Core.kitOf(state.site.brief)) return [make("p", { class: "hint", text: "The checks do not cover a page built this way yet, so none were run. Judge it by eye for now." })];
     // A page designed the free way has no rules of the tool's to be held to. Only the safety cleaning ran on it.
     if (state.site && Core.freeOf(state.site.brief)) return [make("p", { class: "hint", text: "This page was designed from nothing, so there are no design checks to run on it. The safety cleaning ran. Judge the design by eye." })];
     const results = allChecks(doc);
@@ -1499,7 +1417,6 @@
     const doc = liveDocument();
     const palette = Core.readPalette(doc);
     const roles = typeRoles(doc);
-    const kitPage = Boolean(state.site && Core.kitOf(state.site.brief));
     const colours = palette.length
       ? [make("div", { class: "palette-strip", "aria-hidden": "true" }, palette.map((entry) => { const band = make("i"); band.style.background = entry.hex; return band; })),
         make("div", { class: "palette" }, palette.map((entry, index) =>
@@ -1511,12 +1428,7 @@
               if (Core.writeRootDeclaration(doc, entry.name, Core.writeColour(value, entry.alpha))) touched("Changed colour " + entry.name.replace(/^--/, ""));
             }, entry.name.replace(/^--/, ""))))),
         button("Randomise colours", { icon: "Dices", block: true, kind: "primary", onclick: randomiseColours }),
-        make("p", { class: "hint", text: kitPage
-          ? "Each press gives a new accent, and every colour on the page is worked out from it, so the text stays readable. Change any colour above by hand."
-          : "Each press gives a whole new set: a ground, an ink and one accent, chosen so the text stays readable. A light site stays light and a dark one stays dark." }),
-        // A kit page's corners, cards, headings, labels, type size and texture are settings too, and can be dealt again.
-        kitPage ? button("Randomise look", { icon: "Dices", block: true, onclick: randomiseKitLook }) : null,
-        kitPage ? make("p", { class: "hint", text: "Each press changes the corners, the cards, where headings sit, the labels, the size of the type, the texture and which side the panel that stays on screen sits, all at once." }) : null]
+        make("p", { class: "hint", text: "Each press gives a whole new set: a ground, an ink and one accent, chosen so the text stays readable. A light site stays light and a dark one stays dark." })]
       : [make("p", { class: "hint", text: "This site does not keep its colours in one place, so there is nothing to list. Change colours on each part in Design." })];
 
     const faces = Object.keys(Core.FONTS);
@@ -1533,8 +1445,6 @@
     });
     if (!roles.tokens.length) type.push(make("p", { class: "hint", text: "This site does not keep its typefaces in one place. Randomise still works, and each part has its own typeface in Design." }));
     type.push(button("Randomise type", { icon: "Dices", block: true, onclick: randomiseType }));
-    // A kit page's three faces are a set chosen to sit together, so a press deals a whole new set.
-    if (kitPage) type.push(make("p", { class: "hint", text: "Each press gives a whole new set of three typefaces chosen to sit together. Change one above by hand." }));
 
     return [
       group("page-checks", "Checks", "ListChecks", checkRows(doc)),
@@ -1851,29 +1761,6 @@
       const theme = (deal.dealt.find((entry) => entry.theme.slug === read.theme) || deal.dealt[0]).theme;
       const job = Core.JOBS.find((name) => String(read.job || "").toLowerCase().trim().startsWith(name)) || "";
       const material = Core.materialOf(read.material);
-      // The kit way is no longer offered for a new site: every page it built was the one page. Its code stays
-      // until the free way has been judged on real builds, so sites built with it still open and edit.
-      if (usesKit() && state.kitWay) {
-        // The kit way. The tool deals the look, and offers three forms and three type sets that recent sites did
-        // not have. One request then says what this page is built round and plans its beats in that form's order.
-        const picks = {
-          kit: window.SiteNotesKit.deal(job, recent, Math.random), job, material, lean: false,
-          sheet: { kind: sheet.kind, artefacts: sheet.artefacts, words: sheet.words, marks: sheet.marks },
-          shows: (Array.isArray(read.shows) ? read.shows : []).filter((tag) => typeof tag === "string").slice(0, 12),
-        };
-        const photos = Core.shortlistPictures(picks.shows, material, recent.flatMap((pick) => (Array.isArray(pick.photos) ? pick.photos : [])), Math.random);
-        picks.offered = photos.map((photo) => photo.file);
-        say("Working out what this page is built round. This usually takes about a minute.");
-        const plan = await capabilities.sample.json(Prompts.ideaPrompt({ description, read: { ...read, job, material }, picks, photos, recent }), tierOptions("plan", signal));
-        if (!plan || typeof plan !== "object" || Array.isArray(plan) || !Array.isArray(plan.sections) || !plan.sections.length) throw { code: "invalid_json" };
-        // A plan that names nothing to build the page round would be built as a page with no centre, so it is refused like any other bad reply.
-        if (!plan.centrepiece || typeof plan.centrepiece.what !== "string" || !plan.centrepiece.what.trim()) throw { code: "invalid_json" };
-        state.draft = { description, brief: Core.settleKitPlan(plan, read, picks) };
-        state.thin = null;
-        setMode("brief");
-        say("Read the direction. Build from it, or deal again.");
-        return;
-      }
       const drawn = Core.drawPlan(material, job, theme, recent, Math.random);
       // The demonstration answers with one canned page, whose hero is a Stage with a visual of its own.
       // Dealt any other form, its parts would be asked for under the wrong numbers.
@@ -1935,7 +1822,7 @@
   }
 
   /**
-   * Whether a new site is designed the free way: from nothing, for one business, with no theme, kit or guide.
+   * Whether a new site is designed the free way: from nothing, for one business, with no theme or guide.
    * The demonstration keeps the earlier way, because its canned replies are plans of that shape, and the owner
    * can ask for the earlier way by hand.
    */
@@ -2675,92 +2562,10 @@
     }
   }
 
-  /**
-   * Whether a new site is built the kit way: from the kit's one stylesheet, round a form. The demonstration
-   * keeps the earlier way, because its canned replies are plans of that shape, and the owner can ask for the
-   * earlier way by hand.
-   */
-  function usesKit() {
-    return Boolean(window.SiteNotesKit) && !Core.DEMONSTRATION && !state.earlierWay;
-  }
-
-  /**
-   * Builds a page the kit way. The first request writes what stays on screen and the first beat. Each later
-   * request writes one beat. The tool puts them together, so the look, the icons and the page's one <main>
-   * never depend on a reply.
-   */
-  async function buildKitSite(description, plan) {
-    const kit = plan.picks.kit;
-    const signal = (state.request = new AbortController()).signal;
-    const name = typeof plan.name === "string" && plan.name.trim() ? plan.name.trim().slice(0, 80) : description.slice(0, 60);
-    const photos = Core.STOCK_PHOTOS.filter((photo) => plan.picks.photos.includes(photo.file));
-    const prompt = Prompts.kitBuildPrompt({ description, plan, photos });
-    state.previewing = false;
-    state.notice = null;
-    state.site = null;
-    setMode("building");
-    say("Thinking. The first words usually take under a minute.");
-    const head = Core.pageHead(null, name, typeof plan.subject === "string" ? plan.subject.replace(/\s+/g, " ").trim().slice(0, 200) : "", plan);
-    const beats = plan.sections;
-    const parts = beats.length;
-    // The parts as they arrived, in order. The page is put together from them each time it is shown.
-    const written = [];
-    const page = (extra) => head + "\n" + Core.kitBody(extra ? [...written, extra] : written, kit);
-    let lost = 0;
-    let lastPreview = 0;
-    const preview = (part, text) => {
-      say("Writing part " + part + " of " + parts + ": " + (written.join("").length + text.length).toLocaleString("en-GB") + " characters of the page so far.");
-      if (Date.now() - lastPreview < 2500 || written.join("").length + text.length < 1500) return;
-      lastPreview = Date.now();
-      if (!state.previewing) { state.previewing = true; renderAll(); }
-      showDocument(serialise(sanitiseDocument(page(text))));
-    };
-    try {
-      const asked = { role: "user", content: prompt + "\n\n" + Prompts.kitHeadStep(parts, plan) };
-      const first = await writePart("head", [asked], signal, (text) => preview(1, text));
-      if (first.text.length < 400) throw { code: "empty_page" };
-      written.push(first.text);
-      // Every later request is the first request, what it produced and one new instruction, so a late request is no larger than an early one.
-      const start = [asked, { role: "assistant", content: first.text }];
-      const cutShort = first.cutShort;
-      for (let index = 1; index < beats.length && !cutShort; index += 1) {
-        const turns = [...start, { role: "user", content: Prompts.kitBeatStep(index + 1, parts, plan, index) }];
-        const reply = await attemptPart("body", index + 1, parts, turns, signal, (text) => preview(index + 1, text));
-        if (!reply) { lost += 1; continue; }
-        written.push(reply.text);
-        if (reply.cutShort) lost += 1;
-      }
-      await createSite({ name, description, brief: plan, html: page(), label: cutShort || lost ? "Generated, cut short" : "Generated" });
-      if (cutShort) say("The page was cut short at its first part, so the rest is missing. Go back and build again.", true);
-      else if (lost) say(plural(lost, "part") + " of the page did not arrive whole. Keep it and finish it with notes, or go back and build again.", true);
-      else {
-        tell("Site built. The checks do not cover a page built this way yet, so none were run. Click any part to change it or pin a note.");
-        await setPreview(true);
-      }
-    } catch (error) {
-      if (signal.reason === WENT_HOME) return;
-      const stopped = error && error.code === "cancelled";
-      // What had arrived is kept as a site when it is enough to be a page, so the wait was not for nothing.
-      if (!stopped && written.join("").length + ((error && error.partial) || "").length > 600) {
-        try {
-          await createSite({ name, description, brief: plan, html: page(error && error.partial), label: "Generated, cut short" });
-          const cause = error.code === "upstream_error" ? "" : " " + messageFor(error);
-          say("The build stopped part-way." + cause + " What arrived is kept as a site. Finish it with notes, or go back and build again.", true);
-          return;
-        } catch (failure) { /* too little arrived to be a page: fall through to the notice */ }
-      }
-      state.previewing = false;
-      state.notice = stopped ? null : "The build stopped before the page was finished. " + messageFor(error) + " The direction is still here.";
-      setMode("brief");
-      say(state.notice || "Stopped. The direction is still here.", Boolean(state.notice));
-    }
-  }
-
   async function buildSite() {
     const { description, brief: plan } = state.draft;
     if (!capabilities.sample || !plan || !plan.picks) return;
     if (Core.freeOf(plan)) return buildFreeSite(description, plan);
-    if (Core.kitOf(plan)) return buildKitSite(description, plan);
     const theme = Core.dealtTheme(plan.picks);
     const shape = Core.findShape(plan.picks.shape);
     if (!theme || !shape) {
@@ -3508,39 +3313,6 @@
     full: "Full. Everything in Strong, plus a second 3D object that turns as you scroll, a moving strip or floating parts, and pictures that wipe in.",
   };
 
-  /** The rows for the direction of a page built the kit way: what it is built round, then its beats. */
-  function kitBriefRows(brief) {
-    const Kit = window.SiteNotesKit;
-    const text = (value) => (typeof value === "string" ? value : "");
-    const kit = brief.picks.kit;
-    const set = Kit.findSet(kit.typeSet);
-    const spine = brief.spine && typeof brief.spine === "object" ? brief.spine : {};
-    const sections = Array.isArray(brief.sections) ? brief.sections.filter((section) => section && text(section.name)) : [];
-    const words = sections.reduce((sum, section) => sum + (Number(section.words) || 0), 0);
-    const subjectOf = (file) => { const photo = Core.STOCK_PHOTOS.find((entry) => entry.file === file); return photo ? photo.subject : ""; };
-    const photographs = sections.flatMap((section) => [text(section.photo), ...(Array.isArray(section.photos) ? section.photos : [])]).filter(Boolean).map(subjectOf).filter(Boolean);
-    const look = [kit.ground === "light" ? "Mostly light" : "Mostly dark", { sharp: "sharp corners", round: "round corners", soft: "soft corners" }[kit.shape],
-      { fill: "filled cards", rule: "ruled cards", line: "outlined cards" }[kit.cards], kit.heads === "left" ? "headings to the left" : "headings centred", kit.type === "large" ? "large type" : "compact type"].filter(Boolean).join(", ");
-    return [
-      ["Kind of page", text(brief.form) + (text(brief.why) ? ": " + brief.why : ""), true],
-      ["Built round", text((brief.centrepiece || {}).what), true],
-      ["How it is drawn", text((brief.centrepiece || {}).drawn), true],
-      ["How it moves", text((brief.centrepiece || {}).moves), true],
-      ["What stays on screen", [text(spine.holds), Kit.findForm(brief.form) && Kit.findForm(brief.form).stays ? "It sits " + ({ right: "on the right", top: "across the top", dock: "docked at the foot" }[kit.stay] || "on the left") + "." : ""].filter(Boolean).join(" "), true],
-      ["Typefaces", set.name + ": " + [set.display[0], set.body[0], set.label[0]].join(", ")],
-      ["Look", look],
-      ["A visitor comes to", text(brief.picks.job)],
-      ["Main action", text(spine.action)],
-      ["Signature", text(brief.signature), true],
-      ["Size", sections.length ? plural(sections.length, "beat") + (words ? ", about " + words.toLocaleString("en-GB") + " words" : "") : ""],
-      ["Changed from the deal", text(brief.changed), true],
-    ].filter((entry) => entry[1]).map((entry) => make("div", { class: entry[2] ? "wide" : null }, make("dt", { text: entry[0] }), make("dd", { text: entry[1] })))
-      .concat(sections.length ? [make("div", { class: "wide" }, make("dt", { text: "Beats, in order" }),
-        make("dd", null, sections.map((section) => make("div", { text: (text(section.at) ? section.at + " " : "") + section.name + " (" + section.tone + (section.proof === true ? ", with blanks to fill" : "") + ")" + (text(section.content) ? ": " + section.content : "") }))))] : [])
-      .concat([make("div", { class: "wide" }, make("dt", { text: "Photographs" }),
-        make("dd", null, photographs.length ? photographs.map((subject) => make("div", { text: subject })) : make("div", { text: "None from the library. What the page shows is built in the page." })))]);
-  }
-
   /** The rows for the direction of a page designed the free way: the design as it was written, then its photographs. */
   function freeBriefRows(brief) {
     const subjectOf = (file) => { const photo = Core.STOCK_PHOTOS.find((entry) => entry.file === file); return photo ? photo.subject : ""; };
@@ -3607,7 +3379,6 @@
   function briefRows(brief) {
     if (!brief || !brief.picks) return earlierBriefRows(brief || {});
     if (Core.freeOf(brief)) return freeBriefRows(brief);
-    if (Core.kitOf(brief)) return kitBriefRows(brief);
     const text = (value) => (typeof value === "string" ? value : "");
     const picks = brief.picks;
     const theme = Core.dealtTheme(picks);

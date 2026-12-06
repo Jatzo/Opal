@@ -1375,14 +1375,12 @@ window.SiteNotesSelfTest = async function () {
     // ---------------------------------------------------------------- the free way
 
     const Free = window.SiteNotesPrompts;
-    const freeKit = window.SiteNotesKit || {};
     const freeGuides = window.SiteNotesGuides || {};
     const ferry = "A small passenger ferry across the estuary. Six crossings a day, bikes carried free.";
     const ferryFacts = { name: "Estuary Ferry", subject: "A passenger ferry for walkers and cyclists.", real: ["Six crossings a day", "Bikes carried free"], absent: ["The fares"], ask: [], shows: [] };
     const offeredPhoto = shelf.length ? shelf[0] : null;
     const freeRecent = [
       { free: { taken: "A timetable page in slate and orange, set in Archivo, where a boat crosses the screen with the scroll." } },
-      { kit: { form: "a span of time", centre: "a clock dial", stay: "right", ground: "dark" } },
       { themeName: "Ledger", hero: "Stage", colourway: "Near-black and red", face: "Archivo" },
       { nothing: true },
     ];
@@ -1395,13 +1393,13 @@ window.SiteNotesSelfTest = async function () {
     const freeBuildAsk = Free.freeBuildPrompt({ description: ferry, plan: freePlan, photos: offeredPhoto ? [offeredPhoto] : [] });
     const freeAsks = [freeFactsAsk, freeDesignAsk, freeBuildAsk];
     const carriesNone = (needle) => !needle || freeAsks.every((ask) => !ask.includes(needle));
-    check("a free request carries no kit, no design guide, no copy formula and no theme",
-      carriesNone(freeKit.CARD) && carriesNone(freeGuides.floor) && carriesNone(freeGuides.taste) && carriesNone("HOW THE COPY IS WRITTEN") &&
+    check("a free request carries no design guide, no copy formula and no theme",
+      carriesNone(freeGuides.floor) && carriesNone(freeGuides.taste) && carriesNone("HOW THE COPY IS WRITTEN") &&
       carriesNone("THE FORMS OFFERED") && carriesNone("THE THEME") && carriesNone("THE VISITOR'S JOB"));
     check("every free request carries the client's own words", freeAsks.every((ask) => ask.includes(ferry)));
     check("the design and the build are both held to the honesty rules", freeDesignAsk.includes(Free.HONESTY) && freeBuildAsk.includes(Free.HONESTY));
     check("a free design is told each recent site as a thing already taken, whichever way it was built",
-      freeDesignAsk.includes("a boat crosses the screen with the scroll") && freeDesignAsk.includes("a clock dial") && freeDesignAsk.includes("the theme Ledger") &&
+      freeDesignAsk.includes("a boat crosses the screen with the scroll") && freeDesignAsk.includes("the theme Ledger") &&
       Free.takenLine({ nothing: true }) === "" && Free.takenLine(null) === "");
     check("a first site is designed with no list of recent pages", !Free.designPrompt({ description: ferry, facts: ferryFacts, photos: [], recent: [] }).includes("RECENT PAGES"));
     check("the build is given the approved design in full", freeBuildAsk.includes("A page that is the crossing itself.") && freeBuildAsk.includes("It opens on the water."));
@@ -2124,15 +2122,12 @@ window.SiteNotesSelfTest = async function () {
     const offWindow = await measured('<div style="position:relative;left:-600px;width:300px">' + heading + '<p style="margin-top:-40px;font-size:40px">Words laid over it</p></div>');
     check("words that meet only outside the window, where no visitor sees them, are not reported", offWindow.checked === true && offWindow.found.length === 0);
     const widths = Core.MEASURE_SIZES.map(([width]) => width).join(", ").replace(/, (\d+)$/, " and $1") + " pixels";
-    check("both ways of writing a page tell the writer the widths the page is checked at, and that only a staying header and a part made to lie over another may overlap",
-      [window.SiteNotesPrompts.OUTPUT_RULES, window.SiteNotesPrompts.KIT_RULES].every((rules) => rules.includes(widths) && rules.includes("a header that stays on screen")));
+    check("the writer is told the widths the page is checked at, and that only a staying header and a part made to lie over another may overlap",
+      window.SiteNotesPrompts.OUTPUT_RULES.includes(widths) && window.SiteNotesPrompts.OUTPUT_RULES.includes("a header that stays on screen"));
     const undrawn = await Core.measureOverlaps("");
     check("a page that cannot be drawn is reported as not checked",
       undrawn.checked === false && undrawn.found.length === 0 && Core.findOverlaps(new DOMParser().parseFromString(laid(link), "text/html")) === null && (await measured(link)).checked === true);
     }
-
-    const hostileBeat = window.SiteNotesPrompts.kitBeatStep(2, 3, { picks: { kit: { form: "" } }, sections: [{ name: "a", id: "a" }, { name: "b", id: 'b"><script>x()</script>', at: "2" }] }, 1);
-    check("a beat's id from a plan is written as an attribute value and cannot open a tag", /opened exactly as <section class="band on-dark" id="b&quot;&gt;&lt;script&gt;x\(\)&lt;\/script&gt;">\./.test(hostileBeat));
 
     const keptPaths = [];
     const keptShelf = { doc: () => keptShelf, collection: () => keptShelf };
@@ -2140,7 +2135,7 @@ window.SiteNotesSelfTest = async function () {
     check("saved sites, remembered choices and the editor's own stylesheets keep the names they were given, whatever the tool is called",
       keptPaths.length === 2 && keptPaths.every((where) => where === "data/users/someone/sitenotes") && Core.STORE_NAME === "sitenotes" &&
       Core.EFFECTS_SHEET_ID === "site-notes-effects" && Core.PREVIEW_SHEET_ID === "site-notes-preview" &&
-      ["Core", "Kit", "Guides", "Prompts", "Motion", "Stock", "SelfTest", "Fonts", "Demo"].every((part) => Boolean(window["SiteNotes" + part])));
+      ["Core", "Guides", "Prompts", "Motion", "Stock", "SelfTest", "Fonts", "Demo"].every((part) => Boolean(window["SiteNotes" + part])));
     } catch (error) {
       check("the self-test runs to its end, and here it stopped on: " + ((error && error.message) || String(error)), false);
     }

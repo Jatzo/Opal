@@ -192,9 +192,9 @@ python -m http.server 8765 --bind 127.0.0.1
 
 Then open `http://localhost:8765/index.html`.
 
-Two pages run a whole build on your own machine with a stand-in for the model, and send
-nothing anywhere: `_test/free-dry.html` and `_test/kit-dry.html`. They prove the plumbing.
-They say nothing about what a real model designs.
+One page runs a whole build on your own machine with a stand-in for the model, and sends
+nothing anywhere: `_test/free-dry.html`. It proves the plumbing.
+It says nothing about what a real model designs.
 
 The bridge runs a real build with the answers written by hand or by anything else that can
 write a file. Start it, open the page it serves, and turn "Read real sites first" off:
@@ -317,7 +317,7 @@ attacks, with 0 out.
 | `core.js` | The logic with no interface: cleaning, versions, export |
 | `app.js` | The interface |
 | `prompts.js` | The requests the page sends |
-| `guides.js`, `kit.js`, `fonts.js` | Design rules, the kit for the older method, typeface names |
+| `guides.js`, `fonts.js` | Design rules, typeface names |
 | `motion.js` | The one script a built page may carry: motion that follows the pointer |
 | `stone.js` | The opal drawn on the first screen |
 | `stock.js`, `stock/` | The photograph library and what each picture shows |
