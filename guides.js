@@ -739,7 +739,7 @@ window.SiteNotesGuides = {
     "oklch(95% 0.014 315)",
     "oklch(66% 0.215 40)"
    ],
-   "fonts": "https://fonts.googleapis.com/css2?family=Bungee:wght@400;500;700&family=Chivo:wght@400;700;900&family=Silkscreen:wght@700&display=swap",
+   "fonts": "https://fonts.googleapis.com/css2?family=Bungee:wght@400&family=Chivo:wght@400;700;900&family=Silkscreen:wght@700&display=swap",
    "alternates": [
     {
      "face": "DotGothic16",
@@ -1008,7 +1008,7 @@ window.SiteNotesGuides = {
     "oklch(18% 0.01 50)",
     "oklch(53% 0.19 33)"
    ],
-   "fonts": "https://fonts.googleapis.com/css2?family=Six+Caps:wght@400;500;700&family=Bevan:wght@400;500;700&family=Archivo+Narrow:wght@400;500;600&display=swap",
+   "fonts": "https://fonts.googleapis.com/css2?family=Six+Caps:wght@400&family=Bevan:wght@400&family=Archivo+Narrow:wght@400;500;600&display=swap",
    "alternates": [
     {
      "face": "Antonio",
@@ -1921,7 +1921,7 @@ window.SiteNotesGuides = {
     "oklch(23% 0.040 38)",
     "oklch(54.5% 0.215 33)"
    ],
-   "fonts": "https://fonts.googleapis.com/css2?family=Ultra:wght@400;500;700&family=Chivo:wght@400;500;700&display=swap",
+   "fonts": "https://fonts.googleapis.com/css2?family=Ultra:wght@400&family=Chivo:wght@400;500;700&display=swap",
    "alternates": [
     {
      "face": "Hepta Slab",
@@ -1986,7 +1986,7 @@ window.SiteNotesGuides = {
     "oklch(93% 0.022 88)",
     "oklch(87% 0.19 118)"
    ],
-   "fonts": "https://fonts.googleapis.com/css2?family=Prata:wght@400;500;700&family=Manrope:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;700&display=swap",
+   "fonts": "https://fonts.googleapis.com/css2?family=Prata:wght@400&family=Manrope:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;700&display=swap",
    "alternates": [
     {
      "face": "Yeseva One",
@@ -2241,7 +2241,7 @@ window.SiteNotesGuides = {
     "oklch(21% 0.012 60)",
     "oklch(34% 0.115 267)"
    ],
-   "fonts": "https://fonts.googleapis.com/css2?family=Libre+Caslon+Display:wght@400;500;700&family=Hanken+Grotesk:wght@400;500&family=DM+Mono:wght@400;500&display=swap",
+   "fonts": "https://fonts.googleapis.com/css2?family=Libre+Caslon+Display:wght@400&family=Hanken+Grotesk:wght@400;500&family=DM+Mono:wght@400;500&display=swap",
    "alternates": [
     {
      "face": "Piazzolla",
@@ -2305,7 +2305,7 @@ window.SiteNotesGuides = {
     "oklch(96% 0.01 300)",
     "oklch(80% 0.15 62)"
    ],
-   "fonts": "https://fonts.googleapis.com/css2?family=Gloock:wght@400;500;700&family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap",
+   "fonts": "https://fonts.googleapis.com/css2?family=Gloock:wght@400&family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap",
    "alternates": [
     {
      "face": "Literata",
@@ -2370,7 +2370,7 @@ window.SiteNotesGuides = {
     "oklch(95% 0.014 85)",
     "oklch(56% 0.228 28)"
    ],
-   "fonts": "https://fonts.googleapis.com/css2?family=Anton:wght@400;500;700&family=Public+Sans:wght@400;500;600&display=swap",
+   "fonts": "https://fonts.googleapis.com/css2?family=Anton:wght@400&family=Public+Sans:wght@400;500;600&display=swap",
    "alternates": [
     {
      "face": "Antonio",
@@ -2631,7 +2631,7 @@ window.SiteNotesGuides = {
     "oklch(17% 0.01 60)",
     "oklch(93% 0.2 112)"
    ],
-   "fonts": "https://fonts.googleapis.com/css2?family=League+Gothic:wght@400;500;700&family=Newsreader:ital,wght@0,400;0,500;1,400;1,500&display=swap",
+   "fonts": "https://fonts.googleapis.com/css2?family=League+Gothic:wght@400&family=Newsreader:ital,wght@0,400;0,500;1,400;1,500&display=swap",
    "alternates": [
     {
      "face": "Six Caps",
@@ -3015,7 +3015,7 @@ window.SiteNotesGuides = {
     "oklch(27% 0.05 50)",
     "oklch(54% 0.20 24)"
    ],
-   "fonts": "https://fonts.googleapis.com/css2?family=Yeseva+One:wght@400;500;700&family=Archivo:wght@400;500&family=Archivo+Narrow:wght@600&display=swap",
+   "fonts": "https://fonts.googleapis.com/css2?family=Yeseva+One:wght@400&family=Archivo:wght@400;500&family=Archivo+Narrow:wght@600&display=swap",
    "alternates": [
     {
      "face": "Prata",
@@ -3140,7 +3140,7 @@ window.SiteNotesGuides = {
     "oklch(93% 0.022 85)",
     "oklch(77% 0.09 30)"
    ],
-   "fonts": "https://fonts.googleapis.com/css2?family=Young+Serif:wght@400;500;700&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap",
+   "fonts": "https://fonts.googleapis.com/css2?family=Young+Serif:wght@400&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap",
    "alternates": [
     {
      "face": "Spectral",
@@ -3330,7 +3330,7 @@ window.SiteNotesGuides = {
     "oklch(21% 0.011 81)",
     "oklch(56% 0.225 2)"
    ],
-   "fonts": "https://fonts.googleapis.com/css2?family=Bowlby+One+SC:wght@400;500;700&family=Sofia+Sans:wght@400;600;700&display=swap",
+   "fonts": "https://fonts.googleapis.com/css2?family=Bowlby+One+SC:wght@400&family=Sofia+Sans:wght@400;600;700&display=swap",
    "alternates": [
     {
      "face": "Ultra",
@@ -3390,7 +3390,7 @@ window.SiteNotesGuides = {
     "oklch(16% 0.032 250)",
     "oklch(68% 0.172 50)"
    ],
-   "fonts": "https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:wght@400;500;700&family=Geist:wght@400;500&family=Sofia+Sans+Extra+Condensed:wght@500&display=swap",
+   "fonts": "https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:wght@400&family=Geist:wght@400;500&family=Sofia+Sans+Extra+Condensed:wght@500&display=swap",
    "alternates": [
     {
      "face": "Cormorant",

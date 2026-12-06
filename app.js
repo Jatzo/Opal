@@ -1285,7 +1285,7 @@
       children.push(button(Prompts.LABELS.send, { icon: "Send", kind: "primary", block: true, id: "send-notes", disabled: !capabilities.sample, onclick: sendNotes }));
     }
     if (capabilities.sampleKnown && !capabilities.sample) {
-      children.push(make("p", { class: "hint is-alert", text: "Asking Claude is not available in this view. Direct edits still work." }));
+      children.push(make("p", { class: "hint is-alert", text: "Asking is not available in this view. Direct edits still work." }));
     }
     const done = state.site ? state.site.notes.filter((note) => note.status === "done").length : 0;
     if (done) children.push(make("p", { class: "hint", text: plural(done, "note") + " applied so far." }));
@@ -1567,6 +1567,7 @@
   function pinNote(text) {
     const part = selectedPart();
     const words = String(text || "").trim();
+    if (part && state.site && !words) say("Write the note first.", true);
     if (!part || !words || !state.site) return;
     const number = state.site.noteCount + 1;
     const note = { id: Core.newId("n"), number, target: state.selected, label: describe(part), text: words, status: "pending", error: "", failed: false };
@@ -2018,7 +2019,7 @@
     not_granted: "This tool has not been allowed to use the app's browser.",
     not_in_manifest: "The app's browser is switched off for this tool.",
     approval_required: "The app's browser needs your approval, and none was given.",
-    server_not_connected: "The app's browser is not reachable in this view. Research works only in the Claude desktop app.",
+    server_not_connected: "The app's browser is not reachable in this view. Research works only in the desktop app.",
     capability_disabled: "The app's browser is not usable in this view.",
   };
 
@@ -2067,7 +2068,7 @@
     };
     const mcp = capabilities.mcp;
     trail.push({ step: "browser reachable", ok: Boolean(mcp) });
-    if (!mcp) return none("No sites were looked at. This view cannot reach the app's browser: research works only in the Claude desktop app.");
+    if (!mcp) return none("No sites were looked at. This view cannot reach the app's browser: research works only in the desktop app.");
     const halted = () => { if (signal.aborted) throw { code: "cancelled" }; };
     // The app asks the owner to allow the browser the first time it is used. A newer version of this tool can
     // need that again, and a call made without it fails with no question shown. So it is asked for outright.
@@ -3033,11 +3034,19 @@
     lookForOverlaps(true);
   }
 
+  const EXAMPLE_OPENED = "Example opened";
+
   async function openExample() {
+    // The example is copied once. Opening it again opens that copy, with whatever was changed in it.
+    const copy = state.sites.find((site) => site.description === Demo.EXAMPLE_DESCRIPTION && site.versions[0] && site.versions[0].label === EXAMPLE_OPENED);
+    if (copy) {
+      await openSite(copy.id);
+      return;
+    }
     await createSite({
       name: Demo.EXAMPLE_BRIEF.name,
       description: Demo.EXAMPLE_DESCRIPTION,
-      brief: Demo.EXAMPLE_BRIEF, html: Demo.EXAMPLE_SITE, label: "Example opened",
+      brief: Demo.EXAMPLE_BRIEF, html: Demo.EXAMPLE_SITE, label: EXAMPLE_OPENED,
     });
     say("This is an example site. Click any part to change it or pin a note.");
   }
@@ -3312,7 +3321,9 @@
     byId("review").hidden = shown !== "review";
     byId("device").className = "device" + (state.width === "tablet" ? " is-tablet" : state.width === "phone" ? " is-phone" : "");
     const slug = state.site ? state.site.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : "new-site";
-    byId("address").textContent = (slug || "site") + ".html";
+    // A page of a site of several pages shows the file name it is saved under.
+    const ownPage = pagesOf(state.site).find((page) => page.record && page.record.id === state.site.id);
+    byId("address").textContent = (ownPage ? ownPage.file : slug || "site") + ".html";
     renderTopbar();
     renderRail();
     renderHome();
@@ -3826,7 +3837,7 @@
     const thinNow = () => (state.thin && typeof state.thin === "object" && Array.isArray(state.thin.questions) ? state.thin : null);
     const send = () => {
       const typed = input.value.trim();
-      if (!typed) { input.focus(); return; }
+      if (!typed) { say("Write a sentence about the site first.", true); input.focus(); return; }
       // Questions written for another description are not sent with this one: it is read afresh and may be asked its own.
       const thin = thinNow();
       const held = thin && thin.description === typed ? thin : null;

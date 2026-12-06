@@ -187,9 +187,8 @@
    * One pass of the cleaning. It never has to know what is a string and what is a comment, because
    * it leaves nothing that could be read two ways:
    * - No backslash is left. A backslash can spell url or @import in a way the checks would not see.
-   *   An earlier version kept one inside a quoted string, and found strings by pairing quotes. A quote
-   *   inside a comment, or a string cut short by a line break, made a pair that was no string, and an
-   *   escape between them reached the browser. A character written by its number becomes the
+   *   Strings are not found by pairing quotes, since a quote inside a comment, or a string cut short by
+   *   a line break, makes a pair that is no string. A character written by its number becomes the
    *   character itself, which reads the same, and any other backslash goes.
    * - Every place the text says url( is judged by itself, by the narrow rule a browser reads an
    *   address by, and with no need of a closing bracket. Read as one run up to the next bracket, an
@@ -211,7 +210,7 @@
       .replace(/@import(?:\s|\/\*[\s\S]*?\*\/)*(?:url\(\s*)?(?:"[^"\n]*"|'[^'\n]*'|[^\s"');]+)\s*\)?[^;{}]*;?/gi, (rule) => (FONT_IMPORT.test(rule) ? rule : ""))
       // That pattern only tidies. This one is the rule: the word itself goes wherever Google's address does
       // not follow it at once. No address is picked out and judged here, because a browser takes spaces
-      // off the front of an address, and an earlier pattern that did not was walked past with one space.
+      // off the front of an address, and a pattern that did not would be walked past with one space.
       .replace(/@import(?!\s*(?:url\(\s*)?["']?https:\/\/fonts\.googleapis\.com\/)/gi, "")
       // A media query cannot hold a variable, so a window height in one is written as plain pixels.
       .replace(/@media[^{]*/gi, (query) => query.replace(WINDOW_HEIGHT, (match, minus, amount) => minus + Math.round(parseFloat(amount) * PIXELS_PER_VIEWPORT_UNIT) + "px"));
@@ -534,7 +533,7 @@
 
   function messageFor(error) {
     const code = error && error.code;
-    if (code === "not_granted") return "This page has not been allowed to ask Claude. Allow it in the page's permissions, then try again.";
+    if (code === "not_granted") return "This page has not been allowed to ask the model. Allow it in the page's permissions, then try again.";
     if (code === "rate_limited") {
       return error.reason === "usage_limit"
         ? "You have reached your usage limit. Try again later."
@@ -547,7 +546,7 @@
     if (code === "prompt_too_large") return "That is too much to send in one go. Send fewer notes at once.";
     if (code === "empty_page") return "The reply held no page. Try again, or change the description.";
     if (["sampling_disabled", "not_declared", "capability_disabled", "capability_removed"].includes(code)) {
-      return "Asking Claude is not available in this view.";
+      return "Asking is not available in this view.";
     }
     return "The request failed part-way. Try again.";
   }
@@ -2585,8 +2584,8 @@
     "    [data-read] > span { -webkit-text-fill-color: color-mix(in oklab, currentColor 24%, transparent); background: linear-gradient(currentColor, currentColor) 0 0 / 100% 100% no-repeat; -webkit-background-clip: text; background-clip: text; animation: sn-read linear both; animation-timeline: --sn-read; animation-range: entry 60% cover 60%; }",
     "    [data-scene] { view-timeline: --sn-scene block; height: calc(var(--sn-vh, 8px) * 100 * (var(--steps, 3) + 0.5)); }",
     '    [data-scene="2"] { --steps: 2; } [data-scene="4"] { --steps: 4; }',
-    // A stage is one screen tall whatever the page's own rules say. A page that gave its stage a minimum height of
-    // 100% once made it as tall as the whole scene, so nothing pinned and four screens stood empty.
+    // A stage is one screen tall whatever the page's own rules say. A minimum height of 100% from the page would
+    // make it as tall as the whole scene, so nothing would pin and the scene would stand empty.
     "    [data-scene] [data-stage] { position: sticky; top: 0; height: calc(var(--sn-vh, 8px) * 100); min-height: 0 !important; max-height: calc(var(--sn-vh, 8px) * 100) !important; overflow: clip; }",
     "    [data-scene] [data-steps] { display: grid; }",
     "    [data-scene] [data-step] { grid-area: 1 / 1; animation: sn-step-in linear both, sn-step-out linear both; animation-timeline: --sn-scene, --sn-scene; animation-range: contain 34% contain 40%, contain 62% contain 68%; }",

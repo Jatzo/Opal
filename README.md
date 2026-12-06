@@ -4,7 +4,7 @@ Opal designs and builds a website from a description you type. It writes the des
 first. You read it, then it builds. Nothing is built until you say so.
 
 It is a folder of plain files: one page, one stylesheet and ten scripts, with no build step.
-It runs inside the Claude desktop app, which gives it a model to ask, a private store for your
+It runs inside a desktop app that gives it a model to ask, a private store for your
 sites and a way to save files.
 
 ## In short
@@ -178,7 +178,7 @@ repository's history, at commit `d2a9a04`.
 
 ## Running it
 
-Opal runs as an artifact in the Claude desktop app. I publish this folder there as a private
+Opal runs as an artifact in that desktop app. I publish this folder there as a private
 artifact and open it from the app. Research, saving sites and asking for a build all need the
 app.
 
