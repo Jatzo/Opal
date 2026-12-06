@@ -1249,6 +1249,8 @@
   function checkRows(doc) {
     // A page designed the free way has no rules of the tool's to be held to. Only the safety cleaning ran on it.
     if (state.site && Core.freeOf(state.site.brief)) return [make("p", { class: "hint", text: "This page was designed from nothing, so there are no design checks to run on it. The safety cleaning ran. Judge the design by eye." })];
+    // A page built from the old kit was never held to a theme's word and section counts, and would fail them all.
+    if (state.site && state.site.brief && state.site.brief.picks && state.site.brief.picks.kit) return [make("p", { class: "hint", text: "This page was built from the old kit, which the checks do not cover, so none were run. Judge it by eye." })];
     const results = allChecks(doc);
     const failed = results.filter((result) => !result.ok);
     const line = (result) => make("div", { class: "check" + (result.ok ? "" : " is-failed") }, icon(result.ok ? "Check" : "X"),
