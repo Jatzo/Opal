@@ -2099,6 +2099,11 @@ window.SiteNotesSelfTest = async function () {
     const tooBigMs = performance.now() - tooBigStarted;
     check("a page with more lines of words than can be measured without holding up the tool is reported as not checked, and quickly",
       tooBig.checked === false && tooBigMs < 3000 && (await measured("<p>ab</p>".repeat(50))).checked === true);
+    const offWindow = await measured('<div style="position:relative;left:-600px;width:300px">' + heading + '<p style="margin-top:-40px;font-size:40px">Words laid over it</p></div>');
+    check("words that meet only outside the window, where no visitor sees them, are not reported", offWindow.checked === true && offWindow.found.length === 0);
+    const widths = Core.MEASURE_SIZES.map(([width]) => width).join(", ").replace(/, (\d+)$/, " and $1") + " pixels";
+    check("both ways of writing a page tell the writer the widths the page is checked at, and that only a staying header and a part made to lie over another may overlap",
+      [window.SiteNotesPrompts.OUTPUT_RULES, window.SiteNotesPrompts.KIT_RULES].every((rules) => rules.includes(widths) && rules.includes("a header that stays on screen")));
     const undrawn = await Core.measureOverlaps("");
     check("a page that cannot be drawn is reported as not checked",
       undrawn.checked === false && undrawn.found.length === 0 && Core.findOverlaps(new DOMParser().parseFromString(laid(link), "text/html")) === null && (await measured(link)).checked === true);

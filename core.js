@@ -3474,7 +3474,8 @@
   // The rules the measuring frame adds to its copy of a page. The page is held still whatever it is, every part
   // answers the pointer so that the browser can be asked which of two parts is on top, and no scrollbar narrows the window.
   const MEASURE_MOST_LINES = 5000;
-  const MEASURE_RULES = "*,*::before,*::after{animation:none!important;transition:none!important;pointer-events:auto!important}html{scrollbar-width:none!important}";
+  // A built page writes window heights against --sn-vh. Here one unit is one hundredth of the frame's height, at every size.
+  const MEASURE_RULES = "*,*::before,*::after{animation:none!important;transition:none!important;pointer-events:auto!important}html{scrollbar-width:none!important}:root{--sn-vh:1vh}";
 
   /**
    * The parts of a laid-out page that sit on top of each other at the size it is drawn at.
@@ -3485,7 +3486,7 @@
    * say little about where their ink is, so they are not measured. Nothing on the page is changed.
    * Gives null where the page is not laid out or the browser cannot be asked.
    */
-  function findOverlaps(doc) {
+  function findOverlaps(doc, deadline = Infinity) {
     const win = doc && doc.defaultView;
     if (!win || !doc.body || typeof doc.body.checkVisibility !== "function" || typeof doc.elementsFromPoint !== "function") return null;
     const styles = new Map();
@@ -3591,11 +3592,17 @@
       return alpha(given.backgroundColor) >= 0.5 || given.backgroundImage !== "none" || ["IMG", "CANVAS", "VIDEO"].includes(element.tagName.toUpperCase());
     };
     const lie = (first, second, one, other) => {
-      const x = (Math.max(one.left, other.left) + Math.min(one.right, other.right)) / 2;
+      // Only the part of the shared place inside the window is looked at. Where none of it is, a visitor never sees
+      // the two meet, and the browser could not say which is on top, so the pair is passed over.
+      const left = Math.max(one.left, other.left, 0), right = Math.min(one.right, other.right, doc.documentElement.clientWidth);
+      if (right - left < 1) return { skip: true };
+      const x = (left + right) / 2;
       const y = (Math.max(one.top, other.top) + Math.min(one.bottom, other.bottom)) / 2;
       win.scrollTo({ top: Math.max(0, y - win.innerHeight / 2), behavior: "instant" });
-      const stack = doc.elementsFromPoint(x, y - win.scrollY);
+      const shown = y - win.scrollY;
+      const stack = shown >= 0 && shown < win.innerHeight ? doc.elementsFromPoint(x, shown) : [];
       win.scrollTo({ top: 0, behavior: "instant" });
+      if (!stack.length) return { skip: true };
       const inFirst = (element) => element === first || first.contains(element);
       const firstAt = stack.findIndex(inFirst);
       const inSecond = (element) => (element === second || second.contains(element)) && !inFirst(element);
@@ -3640,7 +3647,7 @@
       const along = !item.control && across(box.box, item.box) >= 0.6 * item.line && down(box.box, item.box) >= 0.5 * (item.box.bottom - item.box.top);
       if (!much && !along) continue;
       const lying = lie(box.owner, item.owner, box.box, item.box);
-      if (lying.between) continue;
+      if (lying.skip || lying.between) continue;
       // Words written on a part much taller than their line stand on a ground, such as a panel or a photograph, and
       // may run over its edge. Words written over a part of their own size, such as a badge, collide with it.
       const height = item.line || item.box.bottom - item.box.top;
@@ -3653,14 +3660,19 @@
     // Every line is tried against every other. Past this many the page is too large to measure without holding up
     // the tool, and it is answered as not measured.
     if (lines.length > MEASURE_MOST_LINES) return null;
-    for (let first = 0; first < lines.length; first += 1) for (let second = first + 1; second < lines.length; second += 1) {
-      const one = lines[first], other = lines[second];
-      const both = across(one.box, other.box) * down(one.box, other.box);
-      if (both < 16 || both < 0.3 * Math.min(area(one.box), area(other.box))) continue;
-      if (one.owner === other.owner || one.owner.contains(other.owner) || other.owner.contains(one.owner)) continue;
-      // Words under a card that hides them do not meet the words on the card.
-      if (lie(one.owner, other.owner, one.box, other.box).between) continue;
-      note("words", toldBy(one), toldBy(other));
+    for (let first = 0; first < lines.length; first += 1) {
+      // Every line against every other is the slow part, so the time allowed is checked here and not only between sizes.
+      if (Date.now() > deadline) return null;
+      for (let second = first + 1; second < lines.length; second += 1) {
+        const one = lines[first], other = lines[second];
+        const both = across(one.box, other.box) * down(one.box, other.box);
+        if (both < 16 || both < 0.3 * Math.min(area(one.box), area(other.box))) continue;
+        if (one.owner === other.owner || one.owner.contains(other.owner) || other.owner.contains(one.owner)) continue;
+        // Words under a card that hides them do not meet the words on the card.
+        const met = lie(one.owner, other.owner, one.box, other.box);
+        if (met.skip || met.between) continue;
+        note("words", toldBy(one), toldBy(other));
+      }
     }
     return found;
   }
@@ -3679,7 +3691,7 @@
     const wait = (milliseconds) => new Promise((later) => setTimeout(later, milliseconds));
     const started = Date.now();
     const frame = document.createElement("iframe");
-    for (const [name, value] of [["sandbox", "allow-same-origin"], ["tabindex", "-1"], ["aria-hidden", "true"], ["title", ""]]) frame.setAttribute(name, value);
+    for (const [name, value] of [["sandbox", "allow-same-origin"], ["tabindex", "-1"], ["aria-hidden", "true"], ["inert", ""], ["title", ""]]) frame.setAttribute(name, value);
     frame.style.cssText = "position:fixed;left:0;top:0;border:0;opacity:0;pointer-events:none;width:" + sizes[0][0] + "px;height:" + sizes[0][1] + "px";
     try {
       const loaded = new Promise((ready) => frame.addEventListener("load", () => ready(true), { once: true }));
@@ -3701,10 +3713,11 @@
         void doc.documentElement.offsetHeight;
         if (!late && doc.fonts && !(await Promise.race([doc.fonts.ready.then(() => true), wait(2500).then(() => false)]))) late = true;
         if (Date.now() - started > limit) return unchecked;
-        const found = findOverlaps(doc);
+        const found = findOverlaps(doc, started + limit);
         if (!found) return unchecked;
         for (const finding of found) {
-          const key = finding.kind + "|" + (finding.over || finding.overWords) + "|" + (finding.under || finding.underWords);
+          // One pair is one finding, whichever way round and by whichever kind it was found at another size.
+          const key = [finding.over || finding.overWords, finding.under || finding.underWords].sort().join("|");
           if (!joined.has(key)) joined.set(key, { ...finding, sizes: [] });
           joined.get(key).sizes.push([width, height]);
         }
