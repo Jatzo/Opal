@@ -216,7 +216,7 @@ it. `python _test/_bridge/status.py` lists what is waiting. Export saves into
 | Layout | Classic (a bar, a column, parts stacked), or Different |
 | Opening | Standard, or Showpiece (the first screen is one picture or drawn scene) |
 | Read real sites first | On or off. On needs the desktop app |
-| Older method | Builds from a kit of parts. It greys the other four |
+| Older method | Builds from a dealt theme. It greys the other four |
 
 One page takes about 10 minutes. Several take about 4 minutes a page: 12 for three, 20 for
 five.

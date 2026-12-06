@@ -1650,7 +1650,11 @@
 
   function tierOptions(step, signal, extra) {
     const effort = Prompts.EFFORT[step];
-    return { modelTier: Prompts.TIERS[step], cache: false, signal, ...(effort ? { effort } : {}), ...(extra || {}) };
+    const options = { modelTier: Prompts.TIERS[step], cache: false, signal, ...(effort ? { effort } : {}), ...(extra || {}) };
+    // Text still streaming in after the owner went home is not shown: another build may own the screen by then.
+    const onText = options.onText;
+    if (onText) options.onText = (update) => { if (!wentHome(signal)) onText(update); };
+    return options;
   }
 
   /** One sheet of up to twelve photographs, each with its number in its corner, as one picture the model can be sent. */
@@ -1871,6 +1875,7 @@
       const matched = Core.shortlistPictures(shows, "", recentFiles, Math.random, Core.STOCK_PHOTOS.length);
       const candidates = matched.slice(0, Core.SIGHT_MOST);
       const looked = candidates.length ? await lookAtPhotographs(description, facts, candidates, signal) : null;
+      if (wentHome(signal)) return;
       const passes = looked && !looked.fell ? new Set(looked.passed) : null;
       photos = (passes ? candidates.filter((photo) => passes.has(photo.file)) : matched).slice(0, places);
       sight = looked ? { matched: matched.length, looked: looked.looked, passed: looked.passed, fell: looked.fell, ms: looked.ms } : null;
@@ -2419,7 +2424,7 @@
         // What had arrived is kept when it is enough to be a page, as it is for a site of one page.
         keep = code !== "cancelled" && code !== "refused" && page.text.length > 3000;
       }
-      if (!keep) continue;
+      if (!keep || wentHome(signal)) continue;
       try {
         const site = keepSite({
           name: current.name, description, brief: plan, html: finished(page.text),

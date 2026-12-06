@@ -231,33 +231,60 @@ if (new URLSearchParams(location.search).has("startcheck") && window.SiteNotesCo
     type(ferry); send();
     await until(direction, 200);
   };
-  await homeMidway("a direction", async () => { press("One"); type(ferry); send(); });
-  await toDirection("One");
-  await homeMidway("a one-page build", async () => action(/^Build/).click());
-  await toDirection("Three");
-  await homeMidway("a three-page build", async () => action(/^Build/).click());
-  // A note needs a site open, so one is built first and kept only until the check ends.
-  await toDirection("One");
-  action(/^Build/).click();
-  await until(() => document.getElementById("app").dataset.view === "studio", 400);
-  // A built site opens in Preview. Parts are chosen in Edit.
-  await pause(1000);
-  const toEdit = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Edit");
-  if (toEdit) toEdit.click();
-  await until(() => document.querySelector(".layers .layer"));
-  const firstLayer = document.querySelector(".layers .layer");
-  if (firstLayer) firstLayer.click();
-  if (document.getElementById("tab-notes")) document.getElementById("tab-notes").click();
-  await until(() => document.getElementById("note-input"));
-  if (document.getElementById("note-input")) document.getElementById("note-input").value = "Make this friendlier.";
-  const pin = [...document.querySelectorAll("#panel button")].find((button) => button.textContent.trim() === "Pin note");
-  if (pin) pin.click();
-  await until(() => document.getElementById("send-notes"));
-  await homeMidway("notes", async () => { const sendNotes = document.getElementById("send-notes"); if (sendNotes) sendNotes.click(); });
-  console.error = consoleError;
-  window.removeEventListener("error", noteError);
-  window.removeEventListener("unhandledrejection", noteError);
-  log.holdThrough = false;
+  // What the cases change is put back even if one of them throws.
+  try {
+    await homeMidway("a direction", async () => { press("One"); type(ferry); send(); });
+    await toDirection("One");
+    await homeMidway("a one-page build", async () => action(/^Build/).click());
+    await toDirection("Three");
+    await homeMidway("a three-page build", async () => action(/^Build/).click());
+    // Going home while page 2 of 3 is written. Page 1 was kept before the owner left and stays; page 2 is not saved.
+    await toDirection("Three");
+    const beforePages = await sitesNow();
+    let releasePage = () => {};
+    log.hold = new Promise((go) => { releasePage = go; });
+    errors.length = 0;
+    action(/^Build/).click();
+    // Requests are let through one at a time until page 1 is kept, so the next one held is page 2's.
+    for (let step = 0; step < 60 && (await sitesNow()) === beforePages; step += 1) {
+      if (log.waiting > 0) { const go = releasePage; log.hold = new Promise((next) => { releasePage = next; }); go(); }
+      await pause(150);
+    }
+    const pageOneKept = await sitesNow();
+    const pageTwoWaiting = await until(() => log.waiting > 0, 60);
+    document.querySelector(".brand").click();
+    await until(onStart);
+    releasePage();
+    log.hold = null;
+    await pause(2500);
+    check("going home while page 2 of 3 is written keeps page 1 and saves nothing after it",
+      pageOneKept === beforePages + 1 && pageTwoWaiting && onStart() && (await sitesNow()) === pageOneKept && errors.length === 0);
+    if (!onStart()) { document.querySelector(".brand").click(); await until(onStart); }
+    // A note needs a site open, so one is built first and kept only until the check ends.
+    await toDirection("One");
+    action(/^Build/).click();
+    await until(() => document.getElementById("app").dataset.view === "studio", 400);
+    // A built site opens in Preview. Parts are chosen in Edit.
+    await pause(1000);
+    const toEdit = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Edit");
+    if (toEdit) toEdit.click();
+    await until(() => document.querySelector(".layers .layer"));
+    const firstLayer = document.querySelector(".layers .layer");
+    if (firstLayer) firstLayer.click();
+    if (document.getElementById("tab-notes")) document.getElementById("tab-notes").click();
+    await until(() => document.getElementById("note-input"));
+    if (document.getElementById("note-input")) document.getElementById("note-input").value = "Make this friendlier.";
+    const pin = [...document.querySelectorAll("#panel button")].find((button) => button.textContent.trim() === "Pin note");
+    if (pin) pin.click();
+    await until(() => document.getElementById("send-notes"));
+    await homeMidway("notes", async () => { const sendNotes = document.getElementById("send-notes"); if (sendNotes) sendNotes.click(); });
+  } finally {
+    console.error = consoleError;
+    window.removeEventListener("error", noteError);
+    window.removeEventListener("unhandledrejection", noteError);
+    log.holdThrough = false;
+    log.hold = null;
+  }
   // The sites these cases made are deleted, found by their names on their cards.
   const made = ((log.stores || []).at(-1) ? await log.stores.at(-1).listSites() : []).slice(sitesBefore);
   for (const site of made) {

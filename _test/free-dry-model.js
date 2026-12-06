@@ -318,7 +318,8 @@ footer { padding: 2rem 6vw; background: var(--ink); color: var(--foam); }
       log.waiting = (log.waiting || 0) + 1;
       await new Promise((go, fail) => {
         log.hold.then(go);
-        if (signal && !log.holdThrough) signal.addEventListener("abort", () => fail(signal.reason), { once: true });
+        if (signal && !log.holdThrough && signal.aborted) fail(signal.reason);
+        else if (signal && !log.holdThrough) signal.addEventListener("abort", () => fail(signal.reason), { once: true });
       }).finally(() => { log.waiting -= 1; });
     }
     return answer(prompt, options);
