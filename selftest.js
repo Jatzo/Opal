@@ -2135,7 +2135,7 @@ window.SiteNotesSelfTest = async function () {
     check("saved sites, remembered choices and the editor's own stylesheets keep the names they were given, whatever the tool is called",
       keptPaths.length === 2 && keptPaths.every((where) => where === "data/users/someone/sitenotes") && Core.STORE_NAME === "sitenotes" &&
       Core.EFFECTS_SHEET_ID === "site-notes-effects" && Core.PREVIEW_SHEET_ID === "site-notes-preview" &&
-      ["Core", "Guides", "Prompts", "Motion", "Stock", "SelfTest", "Fonts", "Demo"].every((part) => Boolean(window["SiteNotes" + part])));
+      ["Sanitise", "Core", "Guides", "Prompts", "Motion", "Stock", "SelfTest", "Fonts", "Demo"].every((part) => Boolean(window["SiteNotes" + part])));
     } catch (error) {
       check("the self-test runs to its end, and here it stopped on: " + ((error && error.message) || String(error)), false);
     }

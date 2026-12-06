@@ -314,7 +314,8 @@ attacks, with 0 out.
 | File | What it holds |
 |---|---|
 | `index.html`, `app.css` | The page and its stylesheet |
-| `core.js` | The logic with no interface: cleaning, versions, export |
+| `sanitise.js` | Cleaning untrusted HTML and CSS: the allow-lists every page passes through |
+| `core.js` | The logic with no interface: versions, store, export, checks |
 | `app.js` | The interface |
 | `prompts.js` | The requests the page sends |
 | `guides.js`, `fonts.js` | Design rules, typeface names |
